@@ -13,7 +13,7 @@
   --border-focus: #0f766e;
   --text-primary: #111827;
   --text-secondary: #4b5563;
-  --text-muted: #8b95a5;
+  --text-muted: #64748b;
   --accent: #0f766e;          /* Andalusian Teal-700 */
   --accent-light: #e6f6f4;    /* Teal-50 */
   --accent-dark: #115e59;     /* Teal-800 */
@@ -122,7 +122,7 @@ input, textarea, select {
 .container {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem 1.25rem;
+  padding: 1rem 1.25rem 3.5rem 1.25rem;
 }
 
 /* Header */
@@ -130,11 +130,11 @@ input, textarea, select {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.85rem;
-  padding-bottom: 0.85rem;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.65rem;
   border-bottom: 1px solid var(--border-color);
-  gap: 1rem;
-  flex-wrap: wrap;
+  gap: 0.75rem;
+  flex-wrap: nowrap;
 }
 
 .brand-wrapper {
@@ -145,49 +145,81 @@ input, textarea, select {
 .brand-lockup {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.1rem;
 }
 
 .brand-primary-row {
   display: flex;
-  align-items: center;
-  gap: 0.65rem;
+  align-items: baseline;
+  gap: 0.55rem;
 }
 
 .brand-title {
-  font-size: 1.6rem;
+  font-size: 1.45rem;
   font-weight: 700;
   color: var(--text-primary);
   line-height: 1.15;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.025em;
   margin: 0;
 }
 
 .brand-arabic-badge {
   font-family: 'Amiri', 'Traditional Arabic', serif;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--accent);
-  background: var(--accent-light);
-  border: 1px solid rgba(15, 118, 110, 0.22);
-  border-radius: 4px;
-  padding: 0.08rem 0.5rem 0.16rem 0.5rem;
+  background: transparent;
+  border: none;
+  padding: 0;
   line-height: 1.2;
   user-select: none;
   display: inline-flex;
   align-items: center;
-  transform: translateY(-1px);
 }
 
 .brand-descriptor {
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-muted);
   font-family: 'Inter', sans-serif;
   margin: 0;
-  margin-top: 0.15rem;
+  margin-top: 0.08rem;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+/* Inline Header Working Draft Notice */
+.header-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.header-notice-label {
+  color: #85613b;
+  font-weight: 500;
+}
+
+.header-notice-sep {
+  color: var(--border-color);
+}
+
+.header-notice-text {
+  color: var(--text-muted);
 }
 
 /* Working Draft Status Banner */
@@ -727,12 +759,12 @@ input, textarea, select {
    ========================================================================== */
 .main-tabs {
   display: flex;
-  background: rgba(0, 0, 0, 0.045);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 3px;
   gap: 3px;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.9rem;
   user-select: none;
 }
 
@@ -855,6 +887,19 @@ input, textarea, select {
 .rule-unit-pill.active .rule-unit-badge {
   background: var(--accent-light);
   color: var(--accent);
+}
+
+.lesson-unit-bar {
+  margin-top: 0.4rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.lesson-unit-pill {
+  flex: 1;
+  min-width: 65px;
+  font-size: 0.8rem;
+  padding: 0.35rem 0.55rem;
 }
 
 /* ==========================================================================
@@ -1186,6 +1231,127 @@ input, textarea, select {
   flex-direction: column;
   gap: 1.15rem;
   margin-top: 0.75rem;
+}
+
+.ayah-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.4rem 1.6rem;
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  position: relative;
+  transition: border-color 0.2s var(--ease-spring), box-shadow 0.2s var(--ease-spring);
+}
+
+.ayah-card:hover {
+  border-color: #d6d2c7;
+  box-shadow: 0 4px 12px -2px rgba(28, 25, 23, 0.05), 0 2px 4px -1px rgba(28, 25, 23, 0.02);
+}
+
+.ayah-arabic-hero {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-size: 1.65rem;
+  line-height: 1.85;
+  color: var(--text-primary);
+  text-align: right;
+  direction: rtl;
+  margin: 0.15rem 0 0.35rem 0;
+  letter-spacing: 0;
+}
+
+/* Sliced word-by-word chunk layout */
+.ayah-chunks-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  direction: rtl;
+  padding: 0.25rem 0 0.5rem 0;
+}
+
+.ayah-chunk-tile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--bg-card-inner);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.85rem;
+  min-width: 76px;
+  text-align: center;
+  gap: 0.35rem;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ayah-chunk-tile:hover {
+  background: #f1ede4;
+  border-color: var(--accent);
+}
+
+.chunk-ar {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-size: 1.38rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.35;
+  direction: rtl;
+}
+
+.chunk-meaning-ur {
+  font-family: 'Gulzar', 'Noto Nastaliq Urdu', serif !important;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+  direction: rtl;
+}
+
+.chunk-meaning-en {
+  font-family: 'Inter', sans-serif !important;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  direction: ltr;
+}
+
+/* Implied text inside parentheses */
+.trans-implied {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+/* Full Translation Rows */
+.ayah-trans-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  align-items: baseline;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ayah-trans-row.single-lang {
+  grid-template-columns: 1fr;
+}
+
+.ayah-urdu-text {
+  font-family: 'Gulzar', 'Noto Nastaliq Urdu', serif !important;
+  font-size: 1.18rem;
+  line-height: 1.85;
+  color: var(--text-primary);
+  text-align: right;
+  direction: rtl;
+}
+
+.ayah-en-text {
+  font-family: 'Inter', sans-serif !important;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  text-align: left;
+  direction: ltr;
 }
 
 /* ==========================================================================
@@ -2001,10 +2167,6 @@ input, textarea, select {
   font-size: 0.95rem;
   line-height: 1.35;
 }
-  font-weight: 400 !important;
-  font-size: 0.95rem;
-  line-height: 1.35;
-}
 
 /* ==========================================================================
    Rules Overview Grid (Brief Overview in One Place)
@@ -2214,6 +2376,342 @@ input, textarea, select {
 }
 
 /* ==========================================================================
+   Tajweed Topic Jump Strip & Single-Plane Sheet (/unslop)
+   ========================================================================== */
+.tajweed-topic-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0.35rem 0;
+  margin-bottom: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 900px) {
+  .tajweed-topic-bar {
+    justify-content: flex-start;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 2%, #000 94%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 2%, #000 94%, transparent 100%);
+  }
+
+  .tajweed-topic-bar[dir="rtl"] {
+    -webkit-mask-image: linear-gradient(to left, transparent 0%, #000 2%, #000 94%, transparent 100%);
+    mask-image: linear-gradient(to left, transparent 0%, #000 2%, #000 94%, transparent 100%);
+  }
+}
+
+.tajweed-topic-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.tajweed-topic-pill {
+  border-radius: 4px;
+  padding: 0.24rem 0.45rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: color 0.15s ease-out, background 0.15s ease-out, border-color 0.15s ease-out;
+}
+
+.tajweed-topic-bar[dir="rtl"] .tajweed-topic-pill {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  padding: 0.2rem 0.48rem;
+}
+
+.tajweed-topic-bar[dir="ltr"] .tajweed-topic-pill {
+  font-family: 'Inter', sans-serif;
+  font-weight: 400;
+  font-size: 0.76rem;
+  padding: 0.24rem 0.45rem;
+}
+
+.tajweed-topic-pill:hover {
+  color: var(--text-primary);
+}
+
+.tajweed-topic-pill.active {
+  background: var(--bg-surface);
+  color: var(--accent);
+  border-color: rgba(15, 118, 110, 0.35);
+}
+
+.tajweed-topic-bar[dir="ltr"] .tajweed-topic-pill.active {
+  font-weight: 600;
+}
+
+.tajweed-sheet {
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  padding: 1.75rem 2rem;
+  gap: 1.5rem;
+}
+
+.tajweed-sheet .simple-doc-header {
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.75rem;
+  margin-bottom: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.tajweed-count-label {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.tajweed-sheet.doc-rtl .tajweed-count-label {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.94rem;
+}
+
+.tajweed-sheet .doc-content-flow {
+  gap: 1.5rem;
+}
+
+.tajweed-sheet .doc-divider {
+  border-top: 1px solid var(--border-subtle);
+  margin: 0.25rem 0;
+}
+
+.tajweed-sheet .doc-section {
+  gap: 0.85rem;
+  scroll-margin-top: 1rem;
+}
+
+.tajweed-sheet .doc-section-header {
+  border-bottom: none;
+  padding-bottom: 0;
+  gap: 0.55rem;
+  justify-content: flex-start;
+  align-items: baseline;
+}
+
+.tj-sec-num {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  min-width: 1.4rem;
+}
+
+.tajweed-sheet.doc-rtl,
+.tajweed-sheet.doc-rtl .doc-title,
+.tajweed-sheet.doc-rtl .doc-sec-title,
+.tajweed-sheet.doc-rtl .doc-topic p,
+.tajweed-sheet.doc-rtl .doc-point-item,
+.tajweed-sheet.doc-rtl .doc-ordered-item,
+.tajweed-sheet.doc-rtl .doc-ex-note {
+  font-family: 'Gulzar', serif !important;
+  font-weight: 400 !important;
+}
+
+.tajweed-sheet.doc-rtl .doc-title {
+  font-size: 1.65rem;
+  line-height: 1.8;
+}
+
+.tajweed-sheet.doc-rtl .doc-sec-title {
+  font-size: 1.3rem;
+  line-height: 1.75;
+}
+
+.tajweed-sheet.doc-rtl .doc-topic p {
+  font-size: 1.06rem;
+  line-height: 1.9;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.tajweed-sheet.doc-rtl .doc-ordered-item {
+  padding-right: 1.55rem;
+}
+
+.tajweed-sheet.doc-rtl .doc-point-item {
+  padding-right: 1.15rem;
+}
+
+.tajweed-sheet.doc-ltr .doc-ordered-item {
+  padding-left: 1.6rem;
+}
+
+.tajweed-sheet.doc-ltr .doc-point-item {
+  padding-left: 1.15rem;
+}
+
+.tajweed-sheet.doc-rtl .doc-point-item,
+.tajweed-sheet.doc-rtl .doc-ordered-item {
+  font-size: 1.04rem;
+  line-height: 1.95;
+  color: var(--text-secondary);
+}
+
+.tajweed-sheet.doc-rtl .doc-ex-note {
+  font-size: 1rem;
+  line-height: 1.9;
+  color: var(--text-secondary);
+}
+
+.tajweed-sheet.doc-rtl .doc-ordered-item::before {
+  content: counter(doc-item-counter, arabic-indic) "۔";
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 1rem;
+}
+
+.tajweed-sheet.doc-rtl .tj-lead-label {
+  color: var(--text-primary);
+}
+
+.tajweed-sheet.doc-ltr .doc-title {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.tajweed-sheet.doc-ltr .doc-sec-title {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.tajweed-sheet.doc-ltr .doc-topic p {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.tajweed-sheet.doc-ltr .doc-point-item,
+.tajweed-sheet.doc-ltr .doc-ordered-item {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.tajweed-sheet.doc-ltr .tj-lead-label {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tajweed-sheet .tj-lead-gloss {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.tajweed-sheet .tj-note-prefix {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.tajweed-sheet .doc-point-item::before,
+.tajweed-sheet .doc-ordered-item::before {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.tajweed-sheet.doc-ltr .doc-ordered-item::before {
+  font-weight: 500;
+}
+
+.tajweed-sheet .doc-examples-block {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0.2rem 0;
+  margin-top: 0.2rem;
+  border-inline-start: 2px solid var(--border-color);
+  padding-inline-start: 1.05rem;
+  gap: 0.5rem;
+}
+
+.tajweed-sheet .doc-examples-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.tajweed-sheet.doc-rtl .doc-examples-label {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.94rem;
+}
+
+.tajweed-sheet .doc-points-list,
+.tajweed-sheet .doc-ordered-list {
+  gap: 0.45rem;
+}
+
+.tajweed-sheet .doc-point-item,
+.tajweed-sheet .doc-ordered-item {
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tajweed-sheet .doc-point-item:last-child,
+.tajweed-sheet .doc-ordered-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.tajweed-sheet .doc-example-row {
+  display: grid;
+  grid-template-columns: minmax(145px, 205px) 1fr;
+  align-items: baseline;
+  gap: 0.35rem 1.15rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.45rem 0;
+}
+
+.tajweed-sheet .doc-example-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.tajweed-sheet .doc-ex-ar {
+  color: var(--text-primary);
+  font-weight: 400;
+  font-size: 1.42rem;
+  line-height: 1.75;
+}
+
+.tj-ar-inline {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-weight: 400;
+  font-size: 1.2rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+@media (max-width: 640px) {
+  .tajweed-sheet {
+    padding: 1.2rem 1rem;
+  }
+  .tajweed-sheet .doc-example-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
    Tajweed Floating Topic Skipper
    ========================================================================== */
 .tajweed-skipper {
@@ -2318,6 +2816,1056 @@ input, textarea, select {
 }
 
 /* ==========================================================================
+   Solutions Tab (Pure Urdu RTL Unit > Lesson > Page Study View)
+   ========================================================================== */
+.solutions-view,
+.solutions-view * {
+  font-style: normal !important;
+}
+
+.solutions-view,
+.solutions-view .custom-select-trigger,
+.solutions-view .custom-opt-title,
+.solutions-view .custom-opt-badge {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  line-height: 1.9;
+  color: var(--text-primary);
+}
+
+.sol-control-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0 0.6rem 0;
+  position: relative;
+  overflow: visible;
+  background-color: var(--bg-primary);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: none;
+}
+
+.sol-deck-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sol-unit-bar {
+  direction: rtl;
+  flex: 1 1 auto;
+  height: 36px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.sol-unit-bar .rule-unit-pill {
+  font-family: 'Gulzar', serif;
+  font-weight: 400 !important;
+  height: 30px;
+  padding: 0 0.85rem 2px 0.85rem;
+  line-height: 1.4;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sol-dial-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+
+.sol-dial-group {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.sol-dial-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border-color);
+  flex-shrink: 0;
+}
+
+.sol-strip-label {
+  font-family: 'Gulzar', serif;
+  font-size: 0.85rem;
+  line-height: 1;
+  padding-bottom: 0;
+  transform: translateY(1px);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sol-dial-track {
+  display: flex;
+  align-items: center;
+  gap: 0.22rem;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0.14rem 28%;
+  background: transparent;
+  border: none;
+  cursor: grab;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);
+}
+
+.sol-dial-track::-webkit-scrollbar {
+  display: none;
+}
+
+.sol-dial-track.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.sol-dial-pill {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  min-width: 1.95rem;
+  height: 1.8rem;
+  padding: 0 0.45rem;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  opacity: 0.7;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease-out, background 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out;
+}
+
+@media (max-width: 640px) {
+  .sol-dial-row {
+    flex-wrap: wrap;
+  }
+  .sol-dial-group {
+    flex: 1 1 100%;
+  }
+  .sol-dial-divider {
+    display: none;
+  }
+}
+
+.sol-dial-pill:hover {
+  opacity: 1;
+  background: transparent;
+  color: var(--text-primary);
+  border-color: transparent;
+}
+
+.sol-dial-pill.active {
+  opacity: 1;
+  background: var(--bg-surface);
+  color: var(--accent);
+  border-color: rgba(15, 118, 110, 0.35);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.06);
+}
+
+.sol-icon-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease-out, color 0.15s ease-out, background 0.15s ease-out;
+}
+
+.sol-icon-btn:hover:not(:disabled) {
+  border-color: var(--border-color);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
+
+.sol-icon-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.sol-tools-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sol-search-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sol-search-toggle svg {
+  flex-shrink: 0;
+  transform: translateY(1px);
+}
+
+.sol-search-drawer {
+  padding-top: 0.15rem;
+}
+
+.sol-search-wrapper {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.sol-search-input {
+  font-family: 'Gulzar', serif;
+  font-size: 0.96rem;
+  padding-right: 2.5rem;
+  padding-left: 2.5rem;
+}
+
+.sol-action-btn {
+  font-family: 'Gulzar', serif;
+  font-size: 0.9rem;
+  height: 36px;
+  line-height: 1.4;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.85rem 2px 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease-out, color 0.15s ease-out, background 0.15s ease-out;
+}
+
+.sol-action-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sol-action-btn.active {
+  background: var(--accent-light);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.sol-progress-pill {
+  font-family: 'Gulzar', serif;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  padding: 0.16rem 0.6rem;
+  border-radius: 9999px;
+  background: var(--bg-card-inner);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.sol-progress-track {
+  height: 2px;
+  background: var(--border-subtle);
+  border-radius: 9999px;
+  overflow: hidden;
+  margin-top: 0.1rem;
+}
+
+.sol-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.2s ease-out;
+}
+
+.sol-quiz-banner {
+  background: var(--accent-light);
+  border: 1px solid rgba(15, 118, 110, 0.25);
+  color: var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 1rem;
+  margin-bottom: 1rem;
+  text-align: center;
+  font-size: 0.92rem;
+}
+
+.solutions-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.sol-page-header {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.1rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.25rem;
+}
+
+.sol-page-meta {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.sol-page-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+  line-height: 2.1;
+}
+
+.sol-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.sol-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.45rem;
+}
+
+.sol-section-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.sol-section-note {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* Block 1: Rule Callout */
+.sol-block-rule {
+  background: var(--bg-card-inner);
+  border-color: var(--border-color);
+}
+
+.sol-rule-list {
+  margin: 0;
+  padding-right: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.98rem;
+}
+
+/* Block 2: Tables */
+.sol-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.sol-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.sol-table th {
+  background: var(--bg-card-inner);
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.sol-table td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.sol-table tr:last-child td {
+  border-bottom: none;
+}
+
+.sol-ar-cell {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-size: 1.35rem;
+  line-height: 1.75;
+  color: var(--text-primary);
+  direction: rtl;
+}
+
+.sol-ar-accent {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Block 3: Phrases Grid */
+.sol-phrases-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.65rem;
+}
+
+.sol-phrase-card {
+  background: var(--bg-card-inner);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.sol-phrase-ar {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-size: 1.32rem;
+  line-height: 1.7;
+  color: var(--accent);
+  font-weight: 700;
+  direction: rtl;
+}
+
+/* Block 4: Numbered Verses Grid */
+.sol-verses-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 0.75rem;
+}
+
+.sol-verse-card {
+  background: var(--bg-card-inner);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.sol-verse-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.sol-verse-num {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--accent-light);
+  color: var(--accent);
+  border-radius: 9999px;
+  min-width: 1.65rem;
+  height: 1.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 0.35rem;
+}
+
+.sol-verse-ar {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-size: 1.45rem;
+  line-height: 1.85;
+  color: var(--text-primary);
+  direction: rtl;
+  flex: 1;
+}
+
+/* Block 5: Written Drills (Unit 1 etc.) */
+.sol-drills-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sol-drill-item {
+  background: var(--bg-card-inner);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.95rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.sol-drill-prompt {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-size: 1.28rem;
+  color: var(--text-primary);
+}
+
+.sol-hl {
+  background: transparent;
+  color: #9a3412;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Urdu Answer + Quiz Mode Blur */
+.sol-urdu-answer {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 1.02rem;
+  line-height: 1.85;
+  color: var(--text-primary);
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.sol-quiz-active .sol-urdu-answer {
+  display: inline-block;
+  filter: blur(6px);
+  opacity: 0.25;
+  user-select: none;
+  cursor: pointer;
+}
+
+.sol-quiz-active .sol-urdu-answer:hover {
+  filter: blur(3px);
+  opacity: 0.55;
+}
+
+.sol-quiz-active .sol-urdu-answer.revealed {
+  filter: none !important;
+  opacity: 1 !important;
+  user-select: auto !important;
+}
+
+/* Search Results & Stepper */
+.sol-search-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 1.1rem;
+  cursor: pointer;
+  transition: border-color 0.16s ease;
+}
+
+.sol-search-card:hover {
+  border-color: var(--accent);
+}
+
+.sol-search-meta {
+  font-size: 0.84rem;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.sol-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.9rem 0.25rem;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.sol-stepper-btn {
+  font-family: 'Gulzar', serif;
+  font-size: 0.96rem;
+  line-height: 1.75;
+  padding: 0.3rem 0.95rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card-inner);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease-out, color 0.15s ease-out, background 0.15s ease-out;
+}
+
+.sol-stepper-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sol-stepper-btn-primary:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.sol-stepper-info {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+/* 1:1 Textbook Overlay Page Styling */
+.sol-book-page {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.5rem 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  box-shadow: none;
+}
+
+.sol-folio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  padding-bottom: 0.55rem;
+  margin-bottom: 0.1rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sol-book-page strong {
+  font-weight: 400 !important;
+  color: var(--text-primary);
+}
+
+.sol-book-page .sol-table th {
+  font-weight: 400 !important;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.sol-md-h1 {
+  font-size: 1.48rem;
+  font-weight: 400;
+  color: var(--text-primary);
+  margin: 0.1rem 0 0 0;
+  line-height: 1.85;
+  text-align: center;
+}
+
+.sol-md-h2 {
+  font-size: 1.24rem;
+  font-weight: 400;
+  color: var(--text-primary);
+  margin: 0.2rem 0 0 0;
+  line-height: 1.85;
+  text-align: center;
+}
+
+.sol-md-center {
+  text-align: center;
+}
+
+.sol-md-center .sol-md-p {
+  border-right: none;
+  padding-right: 0;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.sol-md-h3,
+.sol-md-h4 {
+  font-size: 1.08rem;
+  font-weight: 400;
+  color: var(--text-primary);
+  margin: 0.2rem 0 0 0;
+  line-height: 1.85;
+}
+
+.sol-md-p {
+  margin: 0;
+  font-size: 1.04rem;
+  line-height: 1.95;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .sol-book-page {
+    padding: 1.15rem 1rem;
+  }
+}
+
+.sol-md-hr {
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  margin: 0.35rem 0;
+}
+
+.sol-md-list {
+  margin: 0;
+  padding-right: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 1rem;
+  line-height: 1.9;
+}
+
+.sol-diagram-box {
+  background: var(--bg-card-inner);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.9rem 1.25rem;
+  text-align: center;
+  line-height: 2;
+  font-size: 1rem;
+}
+
+.sol-formula-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.4rem;
+  padding: 1rem 0.5rem;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+
+.sol-formula-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem 1.25rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sol-formula-group .sol-formula-hero {
+  border: none;
+  padding: 0.35rem 0.25rem;
+}
+
+.sol-folio-bar + .sol-formula-hero,
+.sol-folio-bar + .sol-tree-diagram,
+.sol-folio-bar + .sol-formula-group {
+  border-top: none;
+  padding-top: 0.45rem;
+}
+
+.sol-formula-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.25rem;
+}
+
+.sol-formula-ar {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-size: 1.6rem;
+  line-height: 1.65;
+  color: var(--text-primary);
+}
+
+.sol-formula-ur {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.98rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+
+.sol-formula-arrow {
+  font-family: 'Amiri', serif;
+  font-size: 1.45rem;
+  color: var(--text-muted);
+  line-height: 1;
+  padding: 0 0.2rem;
+}
+
+.sol-tree-diagram {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0.5rem;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+
+.sol-tree-root {
+  font-size: 1.38rem;
+  color: var(--text-primary);
+  text-align: center;
+  padding-bottom: 0.15rem;
+}
+
+.sol-tree-connector {
+  width: 60%;
+  height: 1px;
+  background: var(--border-color);
+  margin: 0.15rem 0 0.2rem 0;
+}
+
+.sol-tree-branches {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--branch-count, 3), minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.sol-tree-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.2rem;
+  padding: 0.35rem 0.4rem;
+}
+
+.sol-tree-ar {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-size: 1.32rem;
+  line-height: 1.7;
+  color: var(--text-primary);
+}
+
+.sol-tree-ur {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.94rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .sol-tree-branches {
+    grid-template-columns: 1fr;
+  }
+  .sol-formula-ar {
+    font-size: 1.35rem;
+  }
+}
+
+.sol-callout {
+  background: rgba(248, 246, 240, 0.55);
+  border: none;
+  border-right: 2px solid var(--border-color);
+  border-radius: 0 4px 4px 0;
+  padding: 0.75rem 1.1rem;
+  font-size: 0.98rem;
+  color: var(--text-secondary);
+  line-height: 1.9;
+}
+
+.sol-exercise-card {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 1rem 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sol-q-heading {
+  font-family: 'Gulzar', serif;
+  font-size: 1.08rem;
+  font-weight: 400;
+  color: var(--text-primary);
+  margin: 0;
+  line-height: 1.85;
+}
+
+.sol-exercise-card .sol-md-p {
+  border-right: none;
+  padding-right: 0;
+  color: var(--text-primary);
+}
+
+.sol-exercise-card .sol-md-list {
+  list-style: none;
+  padding-right: 0;
+  gap: 0;
+}
+
+.sol-exercise-card .sol-md-list li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+
+.sol-exercise-card .sol-md-list li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.sol-book-page .sol-table-wrap {
+  border: none;
+  border-radius: 0;
+}
+
+.sol-book-page .sol-md-table {
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sol-md-table th,
+.sol-md-table td {
+  padding: 0.7rem 0.85rem;
+  font-size: 0.98rem;
+}
+
+.sol-md-table td:not(:last-child) {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.sol-md-table th:not(:last-child) {
+  border-left: none;
+}
+
+.sol-md-table th.sol-arrow-col,
+.sol-md-table td.sol-arrow-col {
+  width: 2rem;
+  min-width: 1.8rem;
+  padding-inline: 0.2rem;
+  color: var(--text-muted);
+  font-family: 'Amiri', serif;
+  font-size: 1.15rem;
+  text-align: center;
+  border-left: none;
+}
+
+.sol-md-table.is-two-col td,
+.sol-md-table.is-two-col th {
+  text-align: right;
+  padding-inline: 1rem;
+}
+
+.sol-md-table tbody tr:nth-child(even) td {
+  background: rgba(244, 241, 234, 0.28);
+}
+
+.sol-dial-pill:focus-visible,
+.sol-icon-btn:focus-visible,
+.sol-action-btn:focus-visible,
+.sol-stepper-btn:focus-visible,
+.main-tab-btn:focus-visible,
+.rule-unit-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sol-cell-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sol-hint {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.sol-ayah-inline,
+.sol-ar-inline,
+.sol-ar-cell {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-size: 1.26rem;
+  line-height: 1.75;
+  color: var(--text-primary);
+}
+
+.sol-urdu-answer .sol-ar-inline,
+.sol-urdu-answer .sol-ayah-inline {
+  color: inherit;
+}
+
+.sol-book-given {
+  display: inline;
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  line-height: 1.85;
+  color: #85613b;
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+}
+
+.sol-book-page .sol-urdu-answer {
+  display: inline;
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  line-height: 1.85;
+  background: transparent;
+  color: #1d4e4a;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+}
+
+.sol-book-page .sol-urdu-answer .sol-book-given {
+  color: #85613b;
+}
+
+@media print {
+  .app-header, .notice-banner, .main-tabs, .sol-control-deck, .sol-quiz-banner, .sol-stepper, .back-to-top-btn {
+    display: none !important;
+  }
+  .solutions-content {
+    margin-top: 0;
+  }
+  .sol-section, .sol-page-header {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+}
+
+/* ==========================================================================
    Apple Accessibility & Environmental Adaptability
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
@@ -2346,7 +3894,14 @@ input, textarea, select {
   .app-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.85rem;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .header-right {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
   }
   
   .notice-banner {
@@ -2374,9 +3929,45 @@ input, textarea, select {
     padding: 0 0.9rem;
   }
 
+  .main-tabs {
+    margin-bottom: 0.85rem;
+    gap: 2px;
+    padding: 2px;
+    justify-content: space-between;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .main-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
   .main-tab-btn {
-    padding: 0.55rem 0.75rem;
-    font-size: 0.85rem;
+    flex: 0 1 auto;
+    padding: 0.48rem 0.5rem;
+    font-size: 0.78rem;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .rule-unit-bar {
+    gap: 0.2rem;
+    scrollbar-width: none;
+  }
+
+  .rule-unit-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rule-unit-pill {
+    min-width: 0;
+    padding: 0.38rem 0.35rem;
+    font-size: 0.78rem;
+  }
+
+  .sol-unit-bar .rule-unit-pill {
+    padding: 0 0.35rem;
+    font-size: 0.88rem;
   }
 
   .card-meanings-row {

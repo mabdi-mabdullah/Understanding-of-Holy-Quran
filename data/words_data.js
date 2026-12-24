@@ -1,4 +1,4 @@
-// Classical & Quranic Arabic Comprehensive Master Vocabulary Lexicon
+﻿// Classical & Quranic Arabic Comprehensive Master Vocabulary Lexicon
 // Total Deduplicated Base Words: 1404
 // Organized in Canonical Arabic Alphabetical Order (Hija'i: Alif to Ya)
 // Consolidated across Units 01, 02, 03, 04, and 05

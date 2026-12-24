@@ -20,19 +20,33 @@
 
   const tajweedCollection = (typeof TAJWEED_DATA !== 'undefined') ? TAJWEED_DATA : [];
 
+  const translationsCollection = (typeof TRANSLATIONS_DATA !== 'undefined') ? TRANSLATIONS_DATA : [];
+
+  const solutionsManifest = (typeof SOLUTIONS_MANIFEST !== 'undefined') ? SOLUTIONS_MANIFEST : { units: [] };
+  const solutionsPagesMap = (typeof window !== 'undefined' && window.SOLUTIONS_PAGES) ? window.SOLUTIONS_PAGES : {};
+
   // -------------------------------------------------------------
   // State
   // -------------------------------------------------------------
-  let activeTab = 'words'; // Default: 'words' | 'tajweed' | 'rules' | 'ayahs'
+  let activeTab = 'solutions'; // Default: 'solutions' | 'words' | 'tajweed' | 'rules' | 'ayahs'
   let activeLetter = 'ALL';
   let activeRuleUnit = '1'; // Default: Unit 1
   let activeRuleIndex = 0; // Local index within current unit rules
   let rulesDisplayMode = 'all'; // 'all' (Brief Overview grid) | 'island' (one rule at a time)
+  let activeAyahUnit = '5'; // Default: Unit 5 (Active coursework)
+  let activeAyahLesson = '1'; // Default: Lesson 01 (NO ALL TAB)
   let singleLangMode = 'UR'; // 'UR' (default) | 'EN' for Tajweed & Rules
   let searchQuery = '';
 
-  // Tab navigation sequence (Strictly: Tajweed -> Words -> Rules -> Translations)
-  const TAB_ORDER = ['tajweed', 'words', 'rules', 'ayahs'];
+  // Solutions State
+  let activeSolUnit = 1;
+  let activeSolLesson = 1;
+  let activeSolPageKey = '';
+  let solQuizMode = false;
+  let solSearchQuery = '';
+
+  // Tab navigation sequence (Strictly: Tajweed -> Words -> Rules -> Translations -> Solutions)
+  const TAB_ORDER = ['tajweed', 'words', 'rules', 'ayahs', 'solutions'];
 
   // -------------------------------------------------------------
   // DOM Elements
@@ -42,13 +56,16 @@
   const tabWordsBtn = document.getElementById('tabWordsBtn');
   const tabRulesBtn = document.getElementById('tabRulesBtn');
   const tabAyahsBtn = document.getElementById('tabAyahsBtn');
+  const tabSolutionsBtn = document.getElementById('tabSolutionsBtn');
 
   const viewTajweed = document.getElementById('viewTajweed');
   const viewWords = document.getElementById('viewWords');
   const viewRules = document.getElementById('viewRules');
   const viewAyahs = document.getElementById('viewAyahs');
+  const viewSolutions = document.getElementById('viewSolutions');
 
   // Tajweed View Elements
+  const tajweedTopicBar = document.getElementById('tajweedTopicBar');
   const tajweedList = document.getElementById('tajweedList');
   const tajweedPrevTopicBtn = document.getElementById('tajweedPrevTopicBtn');
   const tajweedNextTopicBtn = document.getElementById('tajweedNextTopicBtn');
@@ -71,6 +88,13 @@
   const rulesList = document.getElementById('rulesList');
 
   // Ayahs (Translations) View Elements
+  const ayahUnitBar = document.getElementById('ayahUnitBar');
+  const customAyahSelectWrapper = document.getElementById('customAyahSelectWrapper');
+  const customAyahTrigger = document.getElementById('customAyahTrigger');
+  const customAyahTriggerBadge = document.getElementById('customAyahTriggerBadge');
+  const customAyahTriggerTitle = document.getElementById('customAyahTriggerTitle');
+  const customAyahMenu = document.getElementById('customAyahMenu');
+  const ayahLessonSelect = document.getElementById('ayahLessonSelect');
   const ayahsList = document.getElementById('ayahsList');
 
   // Header & Global Controls
@@ -89,6 +113,21 @@
   // -------------------------------------------------------------
   // 1. Text Normalization Helpers & Scroll Utility
   // -------------------------------------------------------------
+  function escapeHTML(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function formatTranslationWithBraces(str) {
+    if (!str) return '';
+    const escaped = escapeHTML(str);
+    return escaped.replace(/\(([^)]+)\)/g, '<span class="trans-implied">($1)</span>');
+  }
   function normalizeEnglish(str) {
     if (!str) return '';
     return str
@@ -143,6 +182,9 @@
     if (tabAyahsBtn) {
       tabAyahsBtn.addEventListener('click', () => switchTab('ayahs'));
     }
+    if (tabSolutionsBtn) {
+      tabSolutionsBtn.addEventListener('click', () => switchTab('solutions'));
+    }
   }
 
   function switchTab(tab) {
@@ -151,6 +193,7 @@
     const isWords = tab === 'words';
     const isRules = tab === 'rules';
     const isAyahs = tab === 'ayahs';
+    const isSolutions = tab === 'solutions';
 
     if (tabTajweedBtn) {
       tabTajweedBtn.classList.toggle('active', isTajweed);
@@ -168,6 +211,10 @@
       tabAyahsBtn.classList.toggle('active', isAyahs);
       tabAyahsBtn.setAttribute('aria-selected', isAyahs ? 'true' : 'false');
     }
+    if (tabSolutionsBtn) {
+      tabSolutionsBtn.classList.toggle('active', isSolutions);
+      tabSolutionsBtn.setAttribute('aria-selected', isSolutions ? 'true' : 'false');
+    }
 
     if (viewTajweed) {
       viewTajweed.style.display = isTajweed ? 'block' : 'none';
@@ -181,6 +228,9 @@
     if (viewAyahs) {
       viewAyahs.style.display = isAyahs ? 'block' : 'none';
     }
+    if (viewSolutions) {
+      viewSolutions.style.display = isSolutions ? 'block' : 'none';
+    }
 
     updateToggleButtonsUI();
     scrollToTopIfScrolled();
@@ -193,6 +243,8 @@
       renderRules();
     } else if (isAyahs) {
       renderAyahs();
+    } else if (isSolutions) {
+      renderSolutions();
     }
   }
 
@@ -255,31 +307,33 @@
   function updateToggleButtonsUI() {
     const isUr = singleLangMode === 'UR';
 
-    // Language switcher visibility: Hidden on Words tab (always bilingual), visible on Tajweed, Rules, and Translations
+    // Language switcher visibility: Visible ONLY on Tajweed tab
     if (langSwitcher) {
-      langSwitcher.style.display = activeTab === 'words' ? 'none' : 'inline-flex';
+      langSwitcher.style.display = activeTab === 'tajweed' ? 'inline-flex' : 'none';
     }
 
     if (toggleUrduBtn) toggleUrduBtn.classList.toggle('active', isUr);
     if (toggleEnglishBtn) toggleEnglishBtn.classList.toggle('active', !isUr);
 
-    // Localize direction for custom rule selector
+    // Rules & Translations are Urdu-only
     if (customRuleSelectWrapper) {
-      customRuleSelectWrapper.setAttribute('dir', isUr ? 'rtl' : 'ltr');
+      customRuleSelectWrapper.setAttribute('dir', 'rtl');
     }
 
-    // Localize Unit dropdown options
     if (ruleUnitSelect) {
       Array.from(ruleUnitSelect.options).forEach(opt => {
         const uVal = opt.value;
-        opt.textContent = isUr ? `\u200Fیونٹ ${uVal}` : `Unit ${uVal}`;
+        opt.textContent = `\u200Fیونٹ ${uVal}`;
       });
     }
 
-    // Localize Segmented Unit Bar Pills
-    document.querySelectorAll('.rule-unit-pill').forEach(pill => {
+    document.querySelectorAll('.rule-unit-bar:not(.lesson-unit-bar):not(.sol-unit-bar) .rule-unit-pill').forEach(pill => {
       const uVal = pill.getAttribute('data-unit');
-      pill.textContent = isUr ? `یونٹ ${uVal}` : `Unit ${uVal}`;
+      if (uVal === 'ALL') {
+        pill.textContent = 'تمام';
+      } else if (uVal) {
+        pill.textContent = `یونٹ ${uVal}`;
+      }
     });
 
     populateRuleSelect();
@@ -295,9 +349,7 @@
         singleLangMode = 'UR';
         localStorage.setItem('mq_single_lang_mode', singleLangMode);
         updateToggleButtonsUI();
-        if (activeTab === 'rules') {
-          renderRules();
-        } else if (activeTab === 'tajweed') {
+        if (activeTab === 'tajweed') {
           renderTajweed();
         }
       });
@@ -308,9 +360,7 @@
         singleLangMode = 'EN';
         localStorage.setItem('mq_single_lang_mode', singleLangMode);
         updateToggleButtonsUI();
-        if (activeTab === 'rules') {
-          renderRules();
-        } else if (activeTab === 'tajweed') {
+        if (activeTab === 'tajweed') {
           renderTajweed();
         }
       });
@@ -640,7 +690,7 @@
   }
 
   function populateRuleSelect() {
-    const isUr = singleLangMode === 'UR';
+    const isUr = true;
     const unitRules = getRulesForCurrentUnit();
 
     // 1. Synchronize Native Hidden Select (for accessibility and fallback)
@@ -742,7 +792,7 @@
   function syncCustomTriggerUI(unitRules) {
     if (!customRuleTrigger) return;
     if (!unitRules) unitRules = getRulesForCurrentUnit();
-    const isUr = singleLangMode === 'UR';
+    const isUr = true;
 
     if (customRuleSelectWrapper) {
       customRuleSelectWrapper.setAttribute('dir', isUr ? 'rtl' : 'ltr');
@@ -819,8 +869,8 @@
   }
 
   function initRuleFilters() {
-    // 1-Click Segmented Unit Switcher Bar
-    const unitPills = document.querySelectorAll('.rule-unit-pill');
+    // 1-Click Segmented Unit Switcher Bar (Scoped to Rules view)
+    const unitPills = ruleUnitBar ? ruleUnitBar.querySelectorAll('.rule-unit-pill') : [];
     unitPills.forEach(pill => {
       pill.addEventListener('click', () => {
         const targetUnit = pill.getAttribute('data-unit');
@@ -915,7 +965,7 @@
 
   function renderRules() {
     if (!rulesList) return;
-    const isUr = singleLangMode === 'UR';
+    const isUr = true;
     const unitRules = getRulesForCurrentUnit();
     const totalRules = unitRules.length;
 
@@ -1212,10 +1262,86 @@
   // -------------------------------------------------------------
   // 8. Render Tajweed (Single Continuous Document Flow)
   // -------------------------------------------------------------
+  function applyTajweedLeadLabel(html, opts = {}) {
+    if (opts.isTopic) return html;
+    if (opts.isNote) {
+      return html.replace(/^(Rule:|قاعدہ:)(\s+)([^(.\n]+?)(\s*\(|$)/,
+        '<span class="tj-note-prefix">$1</span>$2<span class="tj-lead-label">$3</span>$4');
+    }
+    return html.replace(/^([^:(.\n]{2,25})(\s*\([^)]+\))?(:)(\s+)/, (_, term, gloss = '', colon, space) => {
+      const glossHtml = gloss ? `<span class="tj-lead-gloss">${gloss}</span>` : '';
+      return `<span class="tj-lead-label">${term}</span>${glossHtml}${colon}${space}`;
+    });
+  }
+
+  function formatTajweedText(raw, isUr, opts = {}) {
+    if (!raw) return '';
+    let html = escapeHTML(raw);
+
+    if (!isUr) {
+      // Unwrap raw ASCII quotes around Arabic letters/phrases before wrapping all Arabic runs
+      html = html.replace(/&#039;([\u0600-\u06FF\u064B-\u065F\u0670\s]+)&#039;/g, '$1');
+      html = html.replace(/(^|[\s(])&#039;([^&#\n]{1,30})&#039;(?=$|[\s.,;:)])/g, '$1‘$2’');
+      html = applyTajweedLeadLabel(html, opts);
+      // English LTR: wrap EVERY Arabic character/letter/word run in Amiri
+      html = html.replace(/([\u0600-\u06FF\u064B-\u065F\u0670ـ]+(?:[\s،,]+[\u0600-\u06FF\u064B-\u065F\u0670ـ]+)*)/g,
+        '<span class="tj-ar-inline" lang="ar" dir="rtl">$1</span>');
+      return html;
+    }
+
+    // Wrap single standalone Arabic letters that were quoted (e.g. 'ق', 'ل')
+    html = html.replace(/&#039;([\u0600-\u06FF])&#039;/g, '<span class="tj-ar-inline" lang="ar" dir="rtl">$1</span>');
+
+    // Unwrap quoted vocalized Arabic words or multi-word phrases (e.g. 'جَوَّدَ', 'قُطْبُ جَدٍّ', 'اللَّه')
+    // so the vocalized-Arabic pass wraps the entire phrase once without nested spans.
+    html = html.replace(/&#039;([\u0600-\u06FF\u064B-\u065F\u0670\s]*[\u064B-\u064F\u0651-\u065F\u0670][\u0600-\u06FF\u064B-\u065F\u0670\s]*)&#039;/g, '$1');
+
+    // Convert remaining standalone single-quoted Urdu phrases (e.g. 'بہتر، خوبصورت یا عمدہ بنانا') to curly quotes
+    html = html.replace(/(^|[\s(])&#039;([^&#\n]{1,40})&#039;(?=$|[\s.,;:۔)])/g, '$1‘$2’');
+
+    // Lead-in contrast for concise term labels (or rule name in notes)
+    html = applyTajweedLeadLabel(html, opts);
+
+    // Urdu RTL: wrap parenthesized single Arabic letters (with optional diacritics), diacritic marks, and comma-separated 1-letter lists
+    html = html.replace(/\(([\u0600-\u06FF][\u064B-\u065F\u0670]*(?:\s*[،,]\s*[\u0600-\u06FF][\u064B-\u065F\u0670]*)+)(\s+وغیرہ)?\)/g,
+      '(<span class="tj-ar-inline" lang="ar" dir="rtl">$1</span>$2)');
+    html = html.replace(/\(([\u0600-\u06FF][\u064B-\u065F\u0670]*|[ـ][\u064B-\u065F\u0670]+(?:\s+[ـ][\u064B-\u065F\u0670]+)*)\)/g,
+      '(<span class="tj-ar-inline" lang="ar" dir="rtl">$1</span>)');
+
+    // Urdu RTL: wrap vocalized Arabic words/phrases (excluding bare final kasrah \u0650 used in Urdu izafat,
+    // and excluding words containing Urdu-only letters like پ، ٹ، چ، ڈ، ڑ، ژ، ک، گ، ں، ھ، ہ، ے such as پُر or کبریٰ)
+    const arWord = '(?![\\u0600-\\u06FF\\u064B-\\u065F\\u0670ـ]*[\\u0679\\u067E\\u0686\\u0688\\u0691\\u0698\\u06A9\\u06AF\\u06BA\\u06BE\\u06C1\\u06D2])[\\u0600-\\u06FF\\u0670ـ]+[\\u064B-\\u064F\\u0651-\\u065F\\u0670][\\u0600-\\u06FF\\u064B-\\u065F\\u0670ـ]*';
+    const arPhraseRe = new RegExp(`(^|[\\s(])(${arWord}(?:\\s+${arWord})*)`, 'g');
+    html = html.replace(arPhraseRe, '$1<span class="tj-ar-inline" lang="ar" dir="rtl">$2</span>');
+
+    return html;
+  }
+
   function renderTajweed() {
     if (!tajweedList || tajweedCollection.length === 0) return;
     const isUr = singleLangMode === 'UR';
     const docTitle = isUr ? 'علمِ تجوید: بنیادی قواعد و مخارج' : 'Tajweed: Core Rules & Articulation Points';
+
+    if (tajweedTopicBar) {
+      tajweedTopicBar.setAttribute('dir', isUr ? 'rtl' : 'ltr');
+      tajweedTopicBar.setAttribute('lang', isUr ? 'ur' : 'en');
+      tajweedTopicBar.innerHTML = '';
+      tajweedCollection.forEach((item, idx) => {
+        const secNum = idx + 1;
+        const label = isUr ? (item.badgeUr || item.titleUr) : (item.badgeEn || item.titleEn);
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = `tajweed-topic-pill ${idx === 0 ? 'active' : ''}`;
+        pill.textContent = label;
+        pill.addEventListener('click', () => {
+          tajweedTopicBar.querySelectorAll('.tajweed-topic-pill').forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+          const target = document.getElementById(`tajweed-sec-${secNum}`);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        tajweedTopicBar.appendChild(pill);
+      });
+    }
 
     const sectionsHtml = tajweedCollection.map((item, idx) => {
       const secNum = idx + 1;
@@ -1223,20 +1349,20 @@
       const topic = isUr ? item.topicUr : item.topicEn;
       const points = isUr ? item.pointsUr : item.pointsEn;
       
-      let topicHtml = topic ? `<div class="doc-topic"><p>${topic}</p></div>` : '';
+      let topicHtml = topic ? `<div class="doc-topic"><p>${formatTajweedText(topic, isUr, { isTopic: true })}</p></div>` : '';
 
       let pointsHtml = '';
       if (points && points.length > 0) {
         if (item.isOrdered) {
           pointsHtml = `
             <ol class="doc-ordered-list">
-              ${points.map(pt => `<li class="doc-ordered-item">${pt}</li>`).join('')}
+              ${points.map(pt => `<li class="doc-ordered-item">${formatTajweedText(pt, isUr)}</li>`).join('')}
             </ol>
           `;
         } else {
           pointsHtml = `
             <ul class="doc-points-list">
-              ${points.map(pt => `<li class="doc-point-item">${pt}</li>`).join('')}
+              ${points.map(pt => `<li class="doc-point-item">${formatTajweedText(pt, isUr)}</li>`).join('')}
             </ul>
           `;
         }
@@ -1244,7 +1370,7 @@
 
       let examplesHtml = '';
       if (item.examples && item.examples.length > 0) {
-        const exTitle = isUr ? 'قرآنی امثلہ و تطبیق:' : 'Quranic Examples & Practice:';
+        const exTitle = isUr ? 'قرآنی امثلہ:' : 'Quranic Examples:';
         examplesHtml = `
           <div class="doc-examples-block">
             <span class="doc-examples-label">${exTitle}</span>
@@ -1253,9 +1379,8 @@
                 const note = isUr ? (ex.noteUr || ex.noteEn || '') : (ex.noteEn || ex.noteUr || '');
                 return `
                   <div class="doc-example-row">
-                    <span class="doc-ex-ar font-ar" dir="rtl" lang="ar">${ex.ar}</span>
-                    <span class="doc-ex-sep">—</span>
-                    <span class="doc-ex-note">${note}</span>
+                    <span class="doc-ex-ar font-ar" dir="rtl" lang="ar">${escapeHTML(ex.ar)}</span>
+                    <span class="doc-ex-note">${formatTajweedText(note, isUr, { isNote: true })}</span>
                   </div>
                 `;
               }).join('')}
@@ -1267,7 +1392,7 @@
       return `
         <section class="doc-section" id="tajweed-sec-${secNum}">
           <header class="doc-section-header">
-            <h2 class="doc-sec-title">${title}</h2>
+            <h2 class="doc-sec-title">${escapeHTML(title)}</h2>
           </header>
           <div class="doc-section-body">
             ${topicHtml}
@@ -1279,9 +1404,9 @@
     }).join('<hr class="doc-divider">');
 
     tajweedList.innerHTML = `
-      <article class="doc-sheet ${isUr ? 'doc-rtl' : 'doc-ltr'}" dir="${isUr ? 'rtl' : 'ltr'}">
+      <article class="doc-sheet tajweed-sheet ${isUr ? 'doc-rtl' : 'doc-ltr'}" dir="${isUr ? 'rtl' : 'ltr'}" lang="${isUr ? 'ur' : 'en'}">
         <header class="doc-header simple-doc-header">
-          <h1 class="doc-title">${docTitle}</h1>
+          <h1 class="doc-title">${escapeHTML(docTitle)}</h1>
         </header>
         <div class="doc-content-flow">
           ${sectionsHtml}
@@ -1325,31 +1450,226 @@
   }
 
   // -------------------------------------------------------------
-  // 9. Translations View (Under Construction State)
+  // 9. Translations & Quranic Phrases View
   // -------------------------------------------------------------
+  function initAyahFilters() {
+    if (!ayahUnitBar) return;
+
+    // Unit Pills Event Listeners (Scoped to Translations view)
+    const unitPills = ayahUnitBar.querySelectorAll('.rule-unit-pill');
+    unitPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        const targetUnit = pill.getAttribute('data-unit');
+        if (targetUnit && targetUnit !== activeAyahUnit) {
+          activeAyahUnit = targetUnit;
+          const unitItems = translationsCollection.filter(t => t.unit.toString() === activeAyahUnit);
+          const lessons = [...new Set(unitItems.map(t => t.lesson))].sort((a, b) => a - b);
+          activeAyahLesson = lessons.length > 0 ? lessons[0].toString() : '1';
+          unitPills.forEach(p => p.classList.toggle('active', p.getAttribute('data-unit') === activeAyahUnit));
+
+          populateAyahLessonSelect();
+          scrollToTopIfScrolled();
+          renderAyahs();
+        }
+      });
+    });
+
+    // Custom Dropdown Trigger Click
+    if (customAyahTrigger) {
+      customAyahTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleCustomAyahDropdown();
+      });
+    }
+
+    // Dismiss on click outside
+    document.addEventListener('click', (e) => {
+      if (customAyahSelectWrapper && !customAyahSelectWrapper.contains(e.target)) {
+        closeCustomAyahDropdown();
+      }
+    });
+
+    // Keyboard navigation
+    if (customAyahSelectWrapper) {
+      customAyahSelectWrapper.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeCustomAyahDropdown();
+          if (customAyahTrigger) customAyahTrigger.focus();
+        }
+      });
+    }
+
+    populateAyahLessonSelect();
+  }
+
+  function populateAyahLessonSelect() {
+    if (!customAyahMenu) return;
+    const isUr = true;
+    customAyahMenu.innerHTML = '';
+
+    const unitItems = translationsCollection.filter(t => t.unit.toString() === activeAyahUnit);
+    const lessons = [...new Set(unitItems.map(t => t.lesson))].sort((a, b) => a - b);
+    const checkSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+    if (lessons.length > 0 && !lessons.includes(parseInt(activeAyahLesson, 10))) {
+      activeAyahLesson = lessons[0].toString();
+    }
+
+    // Populate Dropdown Popover (Individual lessons only, No ALL option)
+    lessons.forEach(lNum => {
+      const isSelected = activeAyahLesson === lNum.toString();
+      const lItems = unitItems.filter(t => t.lesson === lNum);
+      const lStr = lNum < 10 ? `0${lNum}` : `${lNum}`;
+      const optDiv = document.createElement('div');
+      optDiv.className = `custom-dropdown-opt ${isSelected ? 'active' : ''}`;
+      optDiv.setAttribute('role', 'option');
+      optDiv.setAttribute('data-value', lNum.toString());
+      optDiv.setAttribute('tabindex', '0');
+      optDiv.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      optDiv.innerHTML = `
+        <div class="custom-opt-lead">
+          <span class="custom-opt-badge">L${lStr}</span>
+          <span class="custom-opt-title">${isUr ? `سبق ${lStr}` : `Lesson ${lStr}`} (${lItems.length})</span>
+        </div>
+        <span class="custom-opt-check" aria-hidden="true">${checkSvg}</span>
+      `;
+      optDiv.addEventListener('click', () => {
+        activeAyahLesson = lNum.toString();
+        closeCustomAyahDropdown();
+        scrollToTopIfScrolled();
+        renderAyahs();
+      });
+      customAyahMenu.appendChild(optDiv);
+    });
+
+    syncCustomAyahTriggerUI(unitItems, lessons);
+  }
+
+  function syncCustomAyahTriggerUI(unitItems, lessons) {
+    if (!customAyahTrigger) return;
+    if (!unitItems) unitItems = translationsCollection.filter(t => t.unit.toString() === activeAyahUnit);
+    const isUr = true;
+
+    if (customAyahSelectWrapper) {
+      customAyahSelectWrapper.setAttribute('dir', isUr ? 'rtl' : 'ltr');
+    }
+
+    const lNum = parseInt(activeAyahLesson, 10);
+    const lStr = lNum < 10 ? `0${lNum}` : `${lNum}`;
+    const lCount = unitItems.filter(t => t.lesson === lNum).length;
+    if (customAyahTriggerBadge) customAyahTriggerBadge.textContent = `L${lStr}`;
+    if (customAyahTriggerTitle) customAyahTriggerTitle.textContent = isUr
+      ? `سبق ${lStr} کے تراجم (${lCount})`
+      : `Lesson ${lStr} Phrases (${lCount})`;
+  }
+
+  function toggleCustomAyahDropdown() {
+    if (!customAyahSelectWrapper) return;
+    const isOpen = customAyahSelectWrapper.classList.contains('open');
+    if (isOpen) {
+      closeCustomAyahDropdown();
+    } else {
+      openCustomAyahDropdown();
+    }
+  }
+
+  function openCustomAyahDropdown() {
+    if (!customAyahSelectWrapper || !customAyahTrigger) return;
+    customAyahSelectWrapper.classList.add('open');
+    customAyahTrigger.setAttribute('aria-expanded', 'true');
+    const activeOpt = customAyahSelectWrapper.querySelector('.custom-dropdown-opt.active');
+    if (activeOpt) {
+      activeOpt.focus();
+    }
+  }
+
+  function closeCustomAyahDropdown() {
+    if (!customAyahSelectWrapper || !customAyahTrigger) return;
+    customAyahSelectWrapper.classList.remove('open');
+    customAyahTrigger.setAttribute('aria-expanded', 'false');
+  }
+
   function renderAyahs() {
     if (!ayahsList) return;
-    const isUr = singleLangMode === 'UR';
+    const isUr = true;
 
-    const titleText = isUr ? 'قرآنی آیات اور تراجم' : 'Quranic Verse Translations & Slices';
-    const headingText = isUr ? 'قرآنی آیات اور تراجم کا تدویناتی مرحلہ' : 'Translations & Phrase Breakdowns in Preparation';
-    const descText = isUr ? 
-      'قرآنی آیات اور الفاظ کے تراجم کا مستند اندراج اور تصدیق کا عمل جاری ہے۔ جلد ہی تمام درسی اسباق کے لفظی و بامحاورہ تراجم یہاں دستیاب ہوں گے۔' : 
-      'This module is currently being compiled and verified against authentic curriculum sources. Sliced phrase breakdowns and verified translations will be released here.';
-    const badgeText = isUr ? 'زیرِ تدوین' : 'In Preparation';
+    // Synchronize Unit Pills in Ayah Unit Bar
+    if (ayahUnitBar) {
+      const unitPills = ayahUnitBar.querySelectorAll('.rule-unit-pill');
+      unitPills.forEach(p => p.classList.toggle('active', p.getAttribute('data-unit') === activeAyahUnit));
+    }
 
-    ayahsList.innerHTML = `
-      <article class="doc-sheet ${isUr ? 'doc-rtl' : 'doc-ltr'}" dir="${isUr ? 'rtl' : 'ltr'}">
-        <header class="doc-header simple-doc-header">
-          <h1 class="doc-title">${titleText}</h1>
-        </header>
-        <div class="empty-state">
-          <span class="under-construction-badge">${badgeText}</span>
-          <div class="empty-state-text">${headingText}</div>
-          <div class="empty-state-hint">${descText}</div>
+    // Filter translations strictly for current unit and lesson (NO ALL MODE)
+    const unitItems = translationsCollection.filter(t => t.unit.toString() === activeAyahUnit);
+    let items = unitItems.filter(t => t.lesson.toString() === activeAyahLesson);
+
+    syncCustomAyahTriggerUI(unitItems);
+
+    if (items.length === 0) {
+      const badgeText = isUr ? 'زیرِ تدوین' : 'Pending Assignment';
+      const headingText = isUr ? `یونٹ ${activeAyahUnit} کے تراجم تدوین کے مراحل میں ہیں` : `Unit ${activeAyahUnit} Translations in Preparation`;
+      const descText = isUr
+        ? 'اس یونٹ کے تراجم اسباق اور مشقوں کے ساتھ مرحلہ وار شامل کیے جا رہے ہیں۔ فی الوقت یونٹ 5 (اسباق 01، 02 اور 03) کے 175 تراجم فعال ہیں۔'
+        : `Translations for Unit ${activeAyahUnit} will be integrated progressively as assignments proceed. Currently, Unit 5 (Lessons 01, 02 & 03 - 175 items) is active.`;
+
+      ayahsList.innerHTML = `
+        <article class="doc-sheet ${isUr ? 'doc-rtl' : 'doc-ltr'}" dir="${isUr ? 'rtl' : 'ltr'}">
+          <header class="doc-header simple-doc-header">
+            <h1 class="doc-title">${isUr ? 'قرآنی آیات اور تراجم' : 'Quranic Verse Translations & Slices'}</h1>
+          </header>
+          <div class="empty-state">
+            <span class="under-construction-badge">${badgeText}</span>
+            <div class="empty-state-text">${headingText}</div>
+            <div class="empty-state-hint">${descText}</div>
+          </div>
+        </article>
+      `;
+      return;
+    }
+
+    // Render translation cards (Clean hero chunk layout; zero pills, zero references, zero dividing lines)
+    const cardsHtml = items.map(item => {
+      const hasChunks = item.chunks && item.chunks.length > 0;
+
+      // Chunks HTML (Boxes without dividing lines)
+      let chunksHtml = '';
+      if (hasChunks) {
+        const chunkTiles = item.chunks.map(c => {
+          const meaningHtml = isUr
+            ? `<span class="chunk-meaning-ur font-ur" dir="rtl">${escapeHTML(c.ur || '')}</span>`
+            : `<span class="chunk-meaning-en font-en" dir="ltr">${escapeHTML(c.en || '')}</span>`;
+          return `
+            <div class="ayah-chunk-tile">
+              <span class="chunk-ar font-ar" dir="rtl">${escapeHTML(c.ar || '')}</span>
+              ${meaningHtml}
+            </div>
+          `;
+        }).join('');
+
+        chunksHtml = `<div class="ayah-chunks-wrap" dir="rtl">${chunkTiles}</div>`;
+      }
+
+      // If boxes are rendered, do not show redundant complete phrase above them
+      const arabicHeroHtml = hasChunks ? '' : `
+        <div class="ayah-arabic-hero font-ar" dir="rtl">
+          ${escapeHTML(item.arabic)}
         </div>
-      </article>
-    `;
+      `;
+
+      return `
+        <article class="ayah-card" id="${item.id}">
+          ${arabicHeroHtml}
+
+          ${chunksHtml}
+
+          <div class="ayah-trans-row single-lang">
+            <div class="ayah-urdu-text font-ur" dir="rtl">${formatTranslationWithBraces(item.urdu)}</div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    ayahsList.innerHTML = cardsHtml;
   }
 
   // -------------------------------------------------------------
@@ -1498,7 +1818,965 @@
   }
 
   // -------------------------------------------------------------
-  // 15. Bootstrap Application
+  // 15. Solutions View (Pure Urdu RTL Unit > Lesson > Page)
+  // -------------------------------------------------------------
+  const solUnitBar = document.getElementById('solUnitBar');
+  const solLessonBar = document.getElementById('solLessonBar');
+  const solPageBar = document.getElementById('solPageBar');
+  const solSearchInput = document.getElementById('solSearchInput');
+  const solClearSearchBtn = document.getElementById('solClearSearchBtn');
+  const solQuizToggleBtn = document.getElementById('solQuizToggleBtn');
+  const solQuizBanner = document.getElementById('solQuizBanner');
+  const solutionsContent = document.getElementById('solutionsContent');
+  const solPrevPageBtn = document.getElementById('solPrevPageBtn');
+  const solStepperInfo = document.getElementById('solStepperInfo');
+  const solNextPageBtn = document.getElementById('solNextPageBtn');
+  const solTopPrevBtn = document.getElementById('solTopPrevBtn');
+  const solTopNextBtn = document.getElementById('solTopNextBtn');
+  const solPrevLessonBtn = document.getElementById('solPrevLessonBtn');
+  const solNextLessonBtn = document.getElementById('solNextLessonBtn');
+  const solSearchToggleBtn = document.getElementById('solSearchToggleBtn');
+  const solSearchDrawer = document.getElementById('solSearchDrawer');
+
+  function getUnitManifest(uNum) {
+    if (!solutionsManifest || !solutionsManifest.units) return null;
+    return solutionsManifest.units.find(u => u.unit === uNum) || null;
+  }
+
+  function getUnitFlatPages(uNum) {
+    const uObj = getUnitManifest(uNum);
+    if (!uObj || !uObj.lessons) return [];
+    const list = [];
+    uObj.lessons.forEach(l => {
+      (l.pages || []).forEach(p => list.push(p));
+    });
+    return list;
+  }
+
+  function saveSolLastPos() {
+    try {
+      localStorage.setItem('mq_sol_last_pos', JSON.stringify({
+        unit: activeSolUnit,
+        lesson: activeSolLesson,
+        pageKey: activeSolPageKey
+      }));
+    } catch (e) {}
+  }
+
+  function loadSolLastPos() {
+    try {
+      const raw = localStorage.getItem('mq_sol_last_pos');
+      if (!raw) return;
+      const pos = JSON.parse(raw);
+      if (!pos || !pos.unit) return;
+      const uObj = getUnitManifest(parseInt(pos.unit, 10));
+      if (!uObj) return;
+      activeSolUnit = uObj.unit;
+      const lObj = (uObj.lessons || []).find(l => l.lesson === parseInt(pos.lesson, 10));
+      if (lObj) {
+        activeSolLesson = lObj.lesson;
+        const pObj = (lObj.pages || []).find(p => p.key === pos.pageKey);
+        if (pObj) activeSolPageKey = pObj.key;
+      }
+    } catch (e) {}
+  }
+
+  function getLessonTopicLabel(lObj) {
+    const pages = lObj.pages || [];
+    if (pages.length === 0) return '';
+    const data = solutionsPagesMap[pages[0].key];
+    if (!data || !data.title) return '';
+    let t = data.title.replace(/^سبق\s*[۰-۹0-9]+\s*[:：\-—]\s*/, '').trim();
+    if (t.length > 26) t = t.slice(0, 25) + '…';
+    return t;
+  }
+
+  function centerDialPill(track, pill) {
+    if (!track || !pill) return;
+    requestAnimationFrame(() => {
+      const tRect = track.getBoundingClientRect();
+      const pRect = pill.getBoundingClientRect();
+      if (tRect.width === 0) return;
+      const delta = (pRect.left + pRect.width / 2) - (tRect.left + tRect.width / 2);
+      track.scrollBy({ left: delta, behavior: 'auto' });
+    });
+  }
+
+  function attachDialSwipe(track) {
+    if (!track) return;
+    track.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        track.scrollBy({ left: -e.deltaY, behavior: 'auto' });
+      }
+    }, { passive: false });
+
+    let isDown = false;
+    let startX = 0;
+    let moved = 0;
+    track.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      isDown = true;
+      startX = e.clientX;
+      moved = 0;
+      track.classList.add('is-dragging');
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDown) return;
+      const dx = e.clientX - startX;
+      startX = e.clientX;
+      moved += Math.abs(dx);
+      track.scrollBy({ left: -dx, behavior: 'auto' });
+    });
+    window.addEventListener('pointerup', () => {
+      if (!isDown) return;
+      isDown = false;
+      track.classList.remove('is-dragging');
+      if (moved > 6) {
+        const suppressClick = (ev) => {
+          ev.stopPropagation();
+          ev.preventDefault();
+        };
+        track.addEventListener('click', suppressClick, { capture: true, once: true });
+        setTimeout(() => track.removeEventListener('click', suppressClick, { capture: true }), 50);
+      }
+    });
+  }
+
+  function stepSolLesson(delta) {
+    const uObj = getUnitManifest(activeSolUnit);
+    const lessons = uObj ? (uObj.lessons || []) : [];
+    if (lessons.length === 0) return;
+    const idx = lessons.findIndex(l => l.lesson === activeSolLesson);
+    const nextIdx = idx + delta;
+    if (nextIdx >= 0 && nextIdx < lessons.length) {
+      const target = lessons[nextIdx];
+      const pages = target.pages || [];
+      activeSolLesson = target.lesson;
+      activeSolPageKey = pages.length > 0 ? pages[0].key : '';
+      solSearchQuery = '';
+      if (solSearchInput) solSearchInput.value = '';
+      if (solClearSearchBtn) solClearSearchBtn.style.display = 'none';
+      renderSolutions();
+      scrollToTopIfScrolled();
+    }
+  }
+
+  function renderSolLessonBar() {
+    if (!solLessonBar) return;
+    const uObj = getUnitManifest(activeSolUnit);
+    const lessons = uObj ? (uObj.lessons || []) : [];
+
+    if (lessons.length > 0 && !lessons.some(l => l.lesson === activeSolLesson)) {
+      activeSolLesson = lessons[0].lesson;
+    }
+
+    const activeIdx = Math.max(0, lessons.findIndex(l => l.lesson === activeSolLesson));
+    if (solPrevLessonBtn) solPrevLessonBtn.disabled = activeIdx <= 0;
+    if (solNextLessonBtn) solNextLessonBtn.disabled = activeIdx < 0 || activeIdx >= lessons.length - 1;
+
+    solLessonBar.innerHTML = '';
+    let activePill = null;
+    lessons.forEach((lObj) => {
+      const pages = lObj.pages || [];
+      const lStr = lObj.lesson < 10 ? `0${lObj.lesson}` : `${lObj.lesson}`;
+      const pFirst = pages.length > 0 ? pages[0].bookPage : 0;
+      const pLast = pages.length > 0 ? pages[pages.length - 1].bookPage : 0;
+      const pRange = pages.length === 1 ? `صفحہ ${pFirst}` : `صفحات ${pFirst}–${pLast}`;
+      const topic = getLessonTopicLabel(lObj);
+      const isSelected = lObj.lesson === activeSolLesson;
+
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = `sol-dial-pill ${isSelected ? 'active' : ''}`;
+      pill.textContent = String(lObj.lesson);
+      pill.setAttribute('data-lesson', String(lObj.lesson));
+      pill.title = topic ? `سبق ${lStr} · ${topic} (${pRange})` : `سبق ${lStr} (${pRange})`;
+      pill.addEventListener('click', () => {
+        activeSolLesson = lObj.lesson;
+        activeSolPageKey = pages.length > 0 ? pages[0].key : '';
+        solSearchQuery = '';
+        if (solSearchInput) solSearchInput.value = '';
+        if (solClearSearchBtn) solClearSearchBtn.style.display = 'none';
+        renderSolutions();
+        scrollToTopIfScrolled();
+      });
+      solLessonBar.appendChild(pill);
+      if (isSelected) activePill = pill;
+    });
+
+    const curLesson = lessons[activeIdx];
+    const curPages = curLesson ? (curLesson.pages || []) : [];
+    if (curPages.length > 0 && !curPages.some(p => p.key === activeSolPageKey)) {
+      activeSolPageKey = curPages[0].key;
+    }
+    if (activePill) centerDialPill(solLessonBar, activePill);
+  }
+
+  function renderSolPageBar() {
+    if (!solPageBar) return;
+    const flat = getUnitFlatPages(activeSolUnit);
+    if (flat.length > 0 && !flat.some(p => p.key === activeSolPageKey)) {
+      activeSolPageKey = flat[0].key;
+    }
+
+    solPageBar.innerHTML = '';
+    let activePill = null;
+    flat.forEach((pMeta) => {
+      const isSelected = pMeta.key === activeSolPageKey;
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = `sol-dial-pill ${isSelected ? 'active' : ''}`;
+      pill.textContent = String(pMeta.bookPage);
+      pill.setAttribute('data-page-key', pMeta.key);
+      pill.title = `صفحہ ${pMeta.bookPage} · سبق ${pMeta.lesson}`;
+      pill.addEventListener('click', () => {
+        activeSolLesson = pMeta.lesson;
+        activeSolPageKey = pMeta.key;
+        solSearchQuery = '';
+        if (solSearchInput) solSearchInput.value = '';
+        if (solClearSearchBtn) solClearSearchBtn.style.display = 'none';
+        renderSolutions();
+        scrollToTopIfScrolled();
+      });
+      solPageBar.appendChild(pill);
+      if (isSelected) activePill = pill;
+    });
+    if (activePill) centerDialPill(solPageBar, activePill);
+  }
+
+  function formatDrillPrompt(text) {
+    return escapeHTML(text || '').replace(/\*\*(.+?)\*\*/g, '<mark class="sol-hl">$1</mark>');
+  }
+
+  function renderSolutionBlock(block) {
+    if (!block) return '';
+    const headHtml = block.title || block.note ? `
+      <div class="sol-section-head">
+        ${block.title ? `<h3 class="sol-section-title">${escapeHTML(block.title)}</h3>` : ''}
+        ${block.note ? `<p class="sol-section-note">${escapeHTML(block.note)}</p>` : ''}
+      </div>
+    ` : '';
+
+    if (block.type === 'rule') {
+      const pts = (block.points || []).map(p => `<li>${formatTranslationWithBraces(p)}</li>`).join('');
+      return `
+        <section class="sol-section sol-block-rule">
+          ${headHtml}
+          <ul class="sol-rule-list">${pts}</ul>
+        </section>
+      `;
+    }
+
+    if (block.type === 'table') {
+      const headers = (block.headers || []).map(h => `<th>${escapeHTML(h)}</th>`).join('');
+      const answerCols = new Set(block.answerCols || []);
+      const rowsHtml = (block.rows || []).map(row => {
+        const cells = row.map((cell, idx) => {
+          const isAns = answerCols.has(idx);
+          const isAr = (block.arabicCols || []).includes(idx);
+          if (isAns) {
+            return `<td><span class="sol-urdu-answer">${formatTranslationWithBraces(cell)}</span></td>`;
+          }
+          return `<td class="${isAr ? 'sol-ar-cell' : ''}">${escapeHTML(cell)}</td>`;
+        }).join('');
+        return `<tr>${cells}</tr>`;
+      }).join('');
+
+      return `
+        <section class="sol-section sol-block-table">
+          ${headHtml}
+          <div class="sol-table-wrap">
+            <table class="sol-table">
+              ${headers ? `<thead><tr>${headers}</tr></thead>` : ''}
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    if (block.type === 'phrases') {
+      const cards = (block.items || []).map(it => `
+        <div class="sol-phrase-card">
+          <div class="sol-phrase-ar">${escapeHTML(it.arabic)}</div>
+          <div class="sol-urdu-answer">${formatTranslationWithBraces(it.urdu)}</div>
+        </div>
+      `).join('');
+      return `
+        <section class="sol-section sol-block-phrases">
+          ${headHtml}
+          <div class="sol-phrases-grid">${cards}</div>
+        </section>
+      `;
+    }
+
+    if (block.type === 'verses') {
+      const cards = (block.items || []).map(it => `
+        <div class="sol-verse-card">
+          <div class="sol-verse-top">
+            ${it.num ? `<span class="sol-verse-num">${escapeHTML(String(it.num))}</span>` : ''}
+            <div class="sol-verse-ar">${escapeHTML(it.arabic)}</div>
+          </div>
+          <div class="sol-urdu-answer">${formatTranslationWithBraces(it.urdu)}</div>
+        </div>
+      `).join('');
+      return `
+        <section class="sol-section sol-block-verses">
+          ${headHtml}
+          <div class="sol-verses-grid">${cards}</div>
+        </section>
+      `;
+    }
+
+    if (block.type === 'drill') {
+      const items = (block.items || []).map(it => `
+        <div class="sol-drill-item">
+          <div class="sol-drill-prompt">${formatDrillPrompt(it.prompt)}</div>
+          <div class="sol-urdu-answer">${formatDrillPrompt(it.answer)}</div>
+        </div>
+      `).join('');
+      return `
+        <section class="sol-section sol-block-drill">
+          ${headHtml}
+          <div class="sol-drills-list">${items}</div>
+        </section>
+      `;
+    }
+
+    return '';
+  }
+
+  function wrapArabicRuns(escapedText) {
+    if (!escapedText) return '';
+    // Wrap vocalized Arabic words/phrases (containing Arabic diacritics) in .sol-ar-inline for Amiri font
+    return escapedText.replace(/((?:[\u0600-\u06FF\u0670\u06D6-\u06EDـ]+[\u064B-\u065F\u0670][\u0600-\u06FF\u064B-\u065F\u0670ـ]*)(?:\s+[\u0600-\u06FF\u064B-\u065F\u0670ـ]+[\u064B-\u065F\u0670][\u0600-\u06FF\u064B-\u065F\u0670ـ]*)*)/g,
+      '<span class="sol-ar-inline" lang="ar" dir="rtl">$1</span>');
+  }
+
+  function formatSolInline(text) {
+    if (!text) return '';
+    let html = escapeHTML(text).replace(/\\\*/g, '').replace(/:-\s*$/, ':').replace(/\u2B05/g, '←');
+    const placeholders = [];
+    const stash = (rendered) => {
+      const idx = placeholders.length;
+      placeholders.push(rendered);
+      return `%%SOLPH_${idx}%%`;
+    };
+
+    // 1. Solved inline answers: {{...}} -> .sol-urdu-answer (supports Quiz Mode)
+    html = html.replace(/\{\{([\s\S]+?)\}\}/g, (m, inner) => {
+      let body = inner
+        .replace(/«([^»]+)»/g, '<span class="sol-book-given">$1</span>')
+        .replace(/\(([^)]+)\)/g, '<span class="trans-implied">($1)</span>');
+      body = wrapArabicRuns(body);
+      return stash(`<span class="sol-urdu-answer">${body}</span>`);
+    });
+
+    // 2. Textbook pre-solved meanings: «...» -> .sol-book-given (distinct warm-bronze ink without guillemets)
+    html = html.replace(/«([^»]+)»/g, (m, inner) => {
+      return stash(`<span class="sol-book-given">${inner}</span>`);
+    });
+
+    // 3. Inline Quranic brackets: ﴿...﴾ -> .sol-ayah-inline
+    html = html.replace(/(﴿[^﴾]+﴾)/g, (m, inner) => {
+      const highlighted = inner
+        .replace(/==([\s\S]+?)==/g, '<mark class="sol-hl">$1</mark>')
+        .replace(/\*\*([\s\S]+?)\*\*/g, '<mark class="sol-hl">$1</mark>');
+      return stash(`<span class="sol-ayah-inline" lang="ar" dir="rtl">${highlighted}</span>`);
+    });
+
+    // 4. Highlighted known words outside brackets: ==...== -> <mark class="sol-hl">
+    html = html.replace(/==([\s\S]+?)==/g, (m, inner) => stash(`<mark class="sol-hl">${inner}</mark>`));
+
+    // 5. Bold & Upright Hints (Zero italics in Solutions)
+    html = html.replace(/\*\*(.+?)\*\*/g, (m, inner) => `<strong>${wrapArabicRuns(inner)}</strong>`);
+    html = html.replace(/\*([^*]+?)\*/g, (m, inner) => `<span class="sol-hint">${wrapArabicRuns(inner)}</span>`);
+
+    // 6. Wrap remaining vocalized Arabic runs in Urdu prose with Amiri font
+    html = wrapArabicRuns(html);
+
+    // 7. Restore stashed spans (loop handles nested placeholders cleanly)
+    let phGuard = 0;
+    while (html.indexOf('%%SOLPH_') !== -1 && phGuard++ < 10) {
+      html = html.replace(/%%SOLPH_(\d+)%%/g, (_, idx) => placeholders[Number(idx)]);
+    }
+    return html;
+  }
+
+  function isArabicDominantCell(raw) {
+    if (!raw || raw.indexOf('{{') !== -1) return false;
+    return /[\u064B-\u065F\u0670﴿﴾]/.test(raw);
+  }
+
+  function renderSolutionMarkdown(md) {
+    if (!md) return '';
+    let lines = String(md).replace(/\r\n/g, '\n').split('\n');
+
+    // Strip top file-page metadata banner and bottom book footer if present
+    while (lines.length > 0 && /^\s*(?:#\s*File Page|---\s*$|یونٹ\s*\d+\s*\|\s*صفحہ|\*\*یونٹ\s*\d+\*\*\s*\|)/.test(lines[0])) {
+      lines.shift();
+    }
+    while (lines.length > 0 && /^\s*(?:---\s*$|\*معلم القرآن|معلم القرآن\s*:)/.test(lines[lines.length - 1])) {
+      lines.pop();
+    }
+
+    const out = [];
+    let i = 0;
+    let inExerciseCard = false;
+
+    const closeExerciseCard = () => {
+      if (inExerciseCard) {
+        out.push('</div>');
+        inExerciseCard = false;
+      }
+    };
+
+    const cleanFormulaUrdu = (s) => String(s || '')
+      .trim()
+      .replace(/^\*\*([\s\S]+?)\*\*$/, '$1')
+      .replace(/^«([^»]+)»$/, '$1')
+      .trim();
+
+    const renderFormulaHero = (pairs) => {
+      const parts = [];
+      pairs.forEach((p, idx) => {
+        if (idx > 0) parts.push('<span class="sol-formula-arrow" aria-hidden="true">←</span>');
+        const urClean = cleanFormulaUrdu(p.ur);
+        parts.push(`
+          <div class="sol-formula-item">
+            <div class="sol-formula-ar" lang="ar" dir="rtl">${formatSolInline(p.ar)}</div>
+            ${urClean ? `<div class="sol-formula-ur">${formatSolInline(urClean)}</div>` : ''}
+          </div>
+        `);
+      });
+      return `<div class="sol-formula-hero">${parts.join('')}</div>`;
+    };
+
+    while (i < lines.length) {
+      const line = lines[i];
+      const trimmed = line.trim();
+
+      if (!trimmed) {
+        i++;
+        continue;
+      }
+
+      if (/^---+$/.test(trimmed)) {
+        closeExerciseCard();
+        out.push('<hr class="sol-md-hr">');
+        i++;
+        continue;
+      }
+
+      // Preserve <div align="center"> blocks for centered textbook formulas & titles
+      if (/^<div\b[^>]*align=["']?center["']?[^>]*>$/i.test(trimmed)) {
+        closeExerciseCard();
+        out.push('<div class="sol-md-center">');
+        i++;
+        continue;
+      }
+      if (/^<\/div>$/i.test(trimmed)) {
+        out.push('</div>');
+        i++;
+        continue;
+      }
+      if (/^<div[^>]*>$/i.test(trimmed)) {
+        i++;
+        continue;
+      }
+
+      // Strip duplicate "یونٹ X | سبق Y" or stray "یونٹ X" heading (already shown in .sol-folio-bar)
+      if (/^(?:#{1,5}\s*|\*\*)یونٹ\s*[۰-۹0-9]+(?:\s*[|\/]\s*سبق\s*[۰-۹0-9]+)?(?:\*\*)?\s*$/.test(trimmed)) {
+        i++;
+        continue;
+      }
+
+      // Fenced code blocks (e.g. Arabic word-tree diagrams)
+      if (trimmed.startsWith('```')) {
+        closeExerciseCard();
+        i++;
+        const rawDiagLines = [];
+        while (i < lines.length && !lines[i].trim().startsWith('```')) {
+          if (lines[i].trim()) rawDiagLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length && lines[i].trim().startsWith('```')) i++;
+        if (rawDiagLines.length >= 3 && /[↙↓↘]/.test(rawDiagLines[1])) {
+          const root = rawDiagLines[0].trim();
+          const arBranches = rawDiagLines[2].trim().split(/\s{2,}/).filter(Boolean);
+          let urBranches = [];
+          if (rawDiagLines[3]) {
+            urBranches = rawDiagLines[3].trim().split(/\s{2,}/).filter(Boolean);
+            if (urBranches.length < arBranches.length && /\([^)]+\)/.test(rawDiagLines[3])) {
+              const parenMatches = rawDiagLines[3].match(/\([^)]+\)/g);
+              if (parenMatches && parenMatches.length > 0) urBranches = parenMatches;
+            }
+          }
+          const branchNodes = arBranches.map((ar, idx) => `
+            <div class="sol-tree-node">
+              <div class="sol-tree-ar" lang="ar" dir="rtl">${formatSolInline(ar)}</div>
+              ${urBranches[idx] ? `<div class="sol-tree-ur">${formatSolInline(urBranches[idx])}</div>` : ''}
+            </div>
+          `).join('');
+          out.push(`
+            <div class="sol-tree-diagram">
+              <div class="sol-tree-root">${formatSolInline(root)}</div>
+              <div class="sol-tree-connector" aria-hidden="true"></div>
+              <div class="sol-tree-branches" style="--branch-count: ${arBranches.length}">${branchNodes}</div>
+            </div>
+          `);
+        } else if (rawDiagLines.length > 0) {
+          out.push(`<div class="sol-diagram-box">${rawDiagLines.map(dl => formatSolInline(dl.trim())).join('<br>')}</div>`);
+        }
+        continue;
+      }
+
+      // Blockquotes & GitHub-style callouts (> [!NOTE], > ...)
+      if (trimmed.startsWith('>')) {
+        closeExerciseCard();
+        const bqLines = [];
+        while (i < lines.length && lines[i].trim().startsWith('>')) {
+          let bl = lines[i].trim().replace(/^>\s?/, '').trim();
+          if (!bl || /^\[!(?:NOTE|IMPORTANT|TIP|WARNING)\]\s*$/i.test(bl) || /^\*\*!\*\*\s*$/.test(bl)) {
+            i++;
+            continue;
+          }
+          bl = bl.replace(/^\[!(?:NOTE|IMPORTANT|TIP|WARNING)\]\s*/i, '');
+          if (bl) bqLines.push(formatSolInline(bl));
+          i++;
+        }
+        if (bqLines.length > 0) {
+          out.push(`<aside class="sol-callout">${bqLines.join('<br>')}</aside>`);
+        }
+        continue;
+      }
+
+      // Exercise Question Headings: e.g. **سوال ۱﴾ ...** or ##### سوال ۱ ...
+      const qMatch = trimmed.match(/^(?:#{1,5}\s*)?(?:\*\*)?(سوال\s*[۰-۹0-9]+.*)$/);
+      if (qMatch) {
+        closeExerciseCard();
+        let qText = qMatch[1].replace(/\*\*\s*$/, '').trim();
+        out.push('<div class="sol-exercise-card">');
+        out.push(`<h4 class="sol-q-heading">${formatSolInline(qText)}</h4>`);
+        inExerciseCard = true;
+        i++;
+        continue;
+      }
+
+      // Headings
+      const hMatch = trimmed.match(/^(#{1,5})\s+(.*)$/);
+      if (hMatch) {
+        closeExerciseCard();
+        if (hMatch[1].length === 2) {
+          let nextIdx = i + 1;
+          while (nextIdx < lines.length && !lines[nextIdx].trim() && nextIdx <= i + 2) nextIdx++;
+          const nextTrimmed = nextIdx < lines.length ? lines[nextIdx].trim() : '';
+          if (hMatch[2].includes('|') && /[\u2B05←◄]/.test(hMatch[2]) && nextTrimmed.includes('|')) {
+            const arGroups = hMatch[2].split(/\s*\|\s*/);
+            const urGroups = nextTrimmed.split(/\s*\|\s*/);
+            if (arGroups.length >= 2 && urGroups.length === arGroups.length) {
+              const groupHtml = arGroups.map((ag, gIdx) => {
+                const arPair = ag.split(/\s*[\u2B05←◄]\s*/);
+                const urPair = urGroups[gIdx].split(/\s*[\u2B05←◄]\s*/);
+                if (arPair.length === 2 && urPair.length === 2) {
+                  return renderFormulaHero([
+                    { ar: arPair[0], ur: urPair[0] },
+                    { ar: arPair[1], ur: urPair[1] }
+                  ]);
+                }
+                return '';
+              }).filter(Boolean);
+              if (groupHtml.length === arGroups.length) {
+                out.push(`<div class="sol-formula-group">${groupHtml.join('')}</div>`);
+                i = nextIdx + 1;
+                continue;
+              }
+            }
+          }
+          if (/[\u2B05←◄]/.test(hMatch[2]) && nextTrimmed.includes('|')) {
+            const arParts = hMatch[2].split(/\s*[\u2B05←◄]\s*/);
+            const urParts = nextTrimmed.split(/\s*\|\s*/);
+            if (arParts.length >= 2 && urParts.length === arParts.length) {
+              out.push(renderFormulaHero(arParts.map((ar, idx) => ({ ar, ur: urParts[idx] }))));
+              i = nextIdx + 1;
+              continue;
+            }
+          } else if (/[\u064B-\u065F\u0670]/.test(hMatch[2]) && /^\*\*[\s\S]+\*\*$/.test(nextTrimmed) && !/^\*\*سوال/.test(nextTrimmed)) {
+            out.push(renderFormulaHero([{ ar: hMatch[2], ur: nextTrimmed }]));
+            i = nextIdx + 1;
+            continue;
+          }
+        }
+        const level = Math.min(hMatch[1].length, 4);
+        out.push(`<h${level + 2} class="sol-md-h${level}">${formatSolInline(hMatch[2])}</h${level + 2}>`);
+        i++;
+        continue;
+      }
+
+      // Markdown Table
+      if (trimmed.startsWith('|') && i + 1 < lines.length && /^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/.test(lines[i + 1])) {
+        const parseRow = (rowStr) => {
+          let s = rowStr.trim();
+          if (s.startsWith('|')) s = s.slice(1);
+          if (s.endsWith('|')) s = s.slice(0, -1);
+          return s.split('|').map(c => c.trim());
+        };
+        const headers = parseRow(trimmed);
+        i += 2; // skip header & separator
+        const bodyRows = [];
+        while (i < lines.length && lines[i].trim().startsWith('|')) {
+          bodyRows.push(parseRow(lines[i]));
+          i++;
+        }
+
+        const isFormulaBannerTable =
+          bodyRows.length === 1 &&
+          (headers.length === 3 || headers.length === 5) &&
+          headers.every((h, idx) => (idx % 2 === 1 ? /^[\u2B05←◄→\u27A1]$/.test(h) : h.length > 0));
+        if (isFormulaBannerTable) {
+          const pairs = [];
+          for (let idx = 0; idx < headers.length; idx += 2) {
+            pairs.push({ ar: headers[idx], ur: bodyRows[0][idx] || '' });
+          }
+          out.push(renderFormulaHero(pairs));
+          continue;
+        }
+
+        const arrowCols = new Set();
+        headers.forEach((h, colIdx) => {
+          if (h === '' && bodyRows.length > 0) {
+            const hasArrow = bodyRows.some(r => /^[\u2B05←◄→\u27A1]$/.test(r[colIdx] || ''));
+            const allValid = bodyRows.every(r => {
+              const v = r[colIdx] || '';
+              return v === '' || /^[\u2B05←◄→\u27A1]$/.test(v);
+            });
+            if (hasArrow && allValid) arrowCols.add(colIdx);
+          }
+        });
+
+        const hasHeaderText = headers.some(h => h.length > 0);
+        const theadHtml = hasHeaderText
+          ? `<thead><tr>${headers.map((h, colIdx) => `<th${arrowCols.has(colIdx) ? ' class="sol-arrow-col"' : ''}>${formatSolInline(h)}</th>`).join('')}</tr></thead>`
+          : '';
+        const trHtml = bodyRows.map(row => {
+          const tds = headers.map((_, colIdx) => {
+            const cell = row[colIdx] !== undefined ? row[colIdx] : '';
+            if (arrowCols.has(colIdx)) {
+              return `<td class="sol-arrow-col">${cell ? '←' : ''}</td>`;
+            }
+            const stackMatch = cell.match(/^(.+?)\s+(\{\{[\s\S]+?\}\}|«[^»]+»)$/);
+            if (stackMatch && stackMatch[1].trim().length > 0) {
+              return `<td><div class="sol-cell-stack"><span>${formatSolInline(stackMatch[1].trim())}</span><span>${formatSolInline(stackMatch[2].trim())}</span></div></td>`;
+            }
+            const arClass = isArabicDominantCell(cell) ? ' class="sol-ar-cell"' : '';
+            return `<td${arClass}>${formatSolInline(cell)}</td>`;
+          }).join('');
+          return `<tr>${tds}</tr>`;
+        }).join('');
+
+        const twoColClass = headers.length === 2 ? ' is-two-col' : '';
+        out.push(`<div class="sol-table-wrap"><table class="sol-table sol-md-table${twoColClass}">${theadHtml}<tbody>${trHtml}</tbody></table></div>`);
+        continue;
+      }
+
+      // Bullet list
+      if (/^(?:\*|-|•)\s+/.test(trimmed)) {
+        const items = [];
+        while (i < lines.length && /^(?:\*|-|•)\s+/.test(lines[i].trim())) {
+          items.push(`<li>${formatSolInline(lines[i].trim().replace(/^(?:\*|-|•)\s+/, ''))}</li>`);
+          i++;
+        }
+        out.push(`<ul class="sol-md-list">${items.join('')}</ul>`);
+        continue;
+      }
+
+      // Paragraph (collect consecutive non-special lines)
+      const pLines = [];
+      while (i < lines.length) {
+        const cur = lines[i].trim();
+        if (!cur || /^---+$/.test(cur) || cur.startsWith('```') || cur.startsWith('>') ||
+            /^(?:#{1,5}\s*)?(?:\*\*)?سوال\s*[۰-۹0-9]+/.test(cur) ||
+            /^#{1,5}\s+/.test(cur) || /^<\/?div[^>]*>$/i.test(cur) ||
+            /^(?:\*|-|•)\s+/.test(cur) || (cur.startsWith('|') && i + 1 < lines.length && /^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/.test(lines[i + 1]))) {
+          break;
+        }
+        pLines.push(formatSolInline(cur));
+        i++;
+      }
+      if (pLines.length > 0) {
+        out.push(`<p class="sol-md-p">${pLines.join('<br>')}</p>`);
+      }
+    }
+
+    closeExerciseCard();
+    return out.join('');
+  }
+
+  function stepSolPage(delta) {
+    const flat = getUnitFlatPages(activeSolUnit);
+    if (flat.length === 0) return;
+    const idx = flat.findIndex(p => p.key === activeSolPageKey);
+    const nextIdx = idx + delta;
+    if (nextIdx >= 0 && nextIdx < flat.length) {
+      const target = flat[nextIdx];
+      activeSolLesson = target.lesson;
+      activeSolPageKey = target.key;
+      renderSolutions();
+      scrollToTopIfScrolled();
+    }
+  }
+
+  function renderSolSearchResults() {
+    if (!solutionsContent) return;
+    const qRaw = solSearchQuery.trim();
+    const qAr = normalizeArabic(qRaw);
+    const flat = getUnitFlatPages(activeSolUnit);
+    const hits = [];
+
+    flat.forEach(pMeta => {
+      const data = solutionsPagesMap[pMeta.key];
+      if (!data) return;
+      if (data.markdown) {
+        data.markdown.split('\n').forEach(line => {
+          const clean = line.trim();
+          if (!clean || /^---+$/.test(clean) || /^\|\s*:?-/.test(clean)) return;
+          if (clean.includes(qRaw) || (qAr && normalizeArabic(clean).includes(qAr))) {
+            hits.push({ meta: pMeta, snippet: clean.replace(/\{\{|\}\}|==/g, '') });
+          }
+        });
+        return;
+      }
+      if (!data.blocks) return;
+      data.blocks.forEach(b => {
+        const texts = [];
+        if (b.items) b.items.forEach(it => texts.push(`${it.arabic || ''} ${it.urdu || ''} ${it.prompt || ''} ${it.answer || ''}`));
+        if (b.rows) b.rows.forEach(r => texts.push(r.join(' ')));
+        if (b.points) b.points.forEach(pt => texts.push(pt));
+        texts.forEach(t => {
+          if (t.includes(qRaw) || (qAr && normalizeArabic(t).includes(qAr))) {
+            hits.push({ meta: pMeta, snippet: t });
+          }
+        });
+      });
+    });
+
+    if (hits.length === 0) {
+      solutionsContent.innerHTML = `
+        <div class="sol-page-header">
+          <div class="empty-state-text">یونٹ ${activeSolUnit} میں کوئی نتیجہ نہیں ملا</div>
+          <div class="empty-state-hint">مکمل یونٹ کے صفحات مرحلہ وار شامل کیے جا رہے ہیں۔</div>
+        </div>
+      `;
+      return;
+    }
+
+    solutionsContent.innerHTML = hits.slice(0, 60).map(h => `
+      <div class="sol-search-card" data-jump-key="${escapeHTML(h.meta.key)}" data-jump-lesson="${h.meta.lesson}">
+        <div class="sol-search-meta">یونٹ ${h.meta.unit} · سبق ${h.meta.lesson} · کتاب صفحہ ${h.meta.bookPage}</div>
+        <div class="sol-urdu-answer">${escapeHTML(h.snippet)}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderSolutions() {
+    if (!solutionsContent) return;
+
+    if (solUnitBar) {
+      solUnitBar.querySelectorAll('.rule-unit-pill').forEach(p => {
+        const u = parseInt(p.getAttribute('data-unit'), 10);
+        p.textContent = `یونٹ ${u}`;
+        p.classList.toggle('active', u === activeSolUnit);
+      });
+    }
+
+    attachDialSwipe(solLessonBar);
+    attachDialSwipe(solPageBar);
+    renderSolLessonBar();
+    renderSolPageBar();
+
+    const flat = getUnitFlatPages(activeSolUnit);
+    const curIdx = flat.findIndex(p => p.key === activeSolPageKey);
+    const curMeta = curIdx >= 0 ? flat[curIdx] : null;
+    saveSolLastPos();
+
+    const atStart = curIdx <= 0;
+    const atEnd = curIdx < 0 || curIdx >= flat.length - 1;
+    if (solPrevPageBtn) solPrevPageBtn.disabled = atStart;
+    if (solNextPageBtn) solNextPageBtn.disabled = atEnd;
+    if (solTopPrevBtn) solTopPrevBtn.disabled = atStart;
+    if (solTopNextBtn) solTopNextBtn.disabled = atEnd;
+    if (solStepperInfo && curMeta) {
+      solStepperInfo.textContent = `صفحہ ${curMeta.bookPage}`;
+    }
+
+    if (solSearchQuery.trim().length > 0) {
+      renderSolSearchResults();
+      return;
+    }
+
+    if (!curMeta) {
+      solutionsContent.innerHTML = '';
+      return;
+    }
+
+    const pageData = solutionsPagesMap[curMeta.key];
+    const folioHtml = `
+      <div class="sol-folio-bar">
+        <span>یونٹ ${curMeta.unit} · سبق ${curMeta.lesson}</span>
+        <span>صفحہ ${curMeta.bookPage}</span>
+      </div>
+    `;
+
+    if (!pageData || (!pageData.markdown && (!pageData.blocks || pageData.blocks.length === 0))) {
+      solutionsContent.innerHTML = `
+        <article class="sol-book-page">
+          ${folioHtml}
+          <div class="empty-state">
+            <span class="under-construction-badge">مرحلہ وار تیاری</span>
+            <div class="empty-state-text">یونٹ ${curMeta.unit} · سبق ${curMeta.lesson} · صفحہ ${curMeta.bookPage}</div>
+            <div class="empty-state-hint">اس صفحے کا مکمل اردو حل اگلے مرحلے میں 1:1 شامل کیا جائے گا۔</div>
+          </div>
+        </article>
+      `;
+      return;
+    }
+
+    if (pageData.markdown) {
+      solutionsContent.innerHTML = `<article class="sol-book-page">${folioHtml}${renderSolutionMarkdown(pageData.markdown)}</article>`;
+      return;
+    }
+
+    const blocksHtml = pageData.blocks.map(renderSolutionBlock).join('');
+    solutionsContent.innerHTML = `<article class="sol-book-page">${folioHtml}${blocksHtml}</article>`;
+  }
+
+  function initSolutions() {
+    if (!solUnitBar) return;
+    loadSolLastPos();
+
+    solUnitBar.querySelectorAll('.rule-unit-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const u = parseInt(pill.getAttribute('data-unit'), 10);
+        if (u && u !== activeSolUnit) {
+          activeSolUnit = u;
+          const uObj = getUnitManifest(u);
+          activeSolLesson = uObj && uObj.lessons && uObj.lessons.length > 0 ? uObj.lessons[0].lesson : 1;
+          activeSolPageKey = '';
+          solSearchQuery = '';
+          if (solSearchInput) solSearchInput.value = '';
+          if (solClearSearchBtn) solClearSearchBtn.style.display = 'none';
+          renderSolutions();
+          scrollToTopIfScrolled();
+        }
+      });
+    });
+
+    if (solSearchToggleBtn && solSearchDrawer) {
+      solSearchToggleBtn.addEventListener('click', () => {
+        const isOpen = solSearchDrawer.style.display !== 'none';
+        solSearchDrawer.style.display = isOpen ? 'none' : 'block';
+        solSearchToggleBtn.classList.toggle('active', !isOpen);
+        solSearchToggleBtn.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
+        if (!isOpen && solSearchInput) {
+          solSearchInput.focus();
+        } else if (isOpen && solSearchQuery) {
+          solSearchQuery = '';
+          if (solSearchInput) solSearchInput.value = '';
+          if (solClearSearchBtn) solClearSearchBtn.style.display = 'none';
+          renderSolutions();
+        }
+      });
+    }
+
+    if (solSearchInput) {
+      solSearchInput.addEventListener('input', (e) => {
+        solSearchQuery = e.target.value;
+        if (solClearSearchBtn) {
+          solClearSearchBtn.style.display = solSearchQuery.length > 0 ? 'inline-flex' : 'none';
+        }
+        renderSolutions();
+      });
+    }
+
+    if (solClearSearchBtn) {
+      solClearSearchBtn.addEventListener('click', () => {
+        solSearchQuery = '';
+        if (solSearchInput) solSearchInput.value = '';
+        solClearSearchBtn.style.display = 'none';
+        renderSolutions();
+      });
+    }
+
+    if (solQuizToggleBtn) {
+      solQuizToggleBtn.addEventListener('click', () => {
+        solQuizMode = !solQuizMode;
+        if (viewSolutions) viewSolutions.classList.toggle('sol-quiz-active', solQuizMode);
+        if (solQuizBanner) solQuizBanner.style.display = solQuizMode ? 'block' : 'none';
+        solQuizToggleBtn.classList.toggle('active', solQuizMode);
+        solQuizToggleBtn.setAttribute('aria-pressed', solQuizMode ? 'true' : 'false');
+        solQuizToggleBtn.textContent = solQuizMode ? 'جوابات دکھائیں' : 'خود آزمائشی';
+        if (!solQuizMode && solutionsContent) {
+          solutionsContent.querySelectorAll('.sol-urdu-answer.revealed').forEach(el => el.classList.remove('revealed'));
+        }
+      });
+    }
+
+    if (solutionsContent) {
+      solutionsContent.addEventListener('click', (e) => {
+        const ans = e.target.closest('.sol-urdu-answer');
+        if (ans && solQuizMode) {
+          ans.classList.toggle('revealed');
+          return;
+        }
+        const jumpCard = e.target.closest('.sol-search-card');
+        if (jumpCard) {
+          const jKey = jumpCard.getAttribute('data-jump-key');
+          const jLesson = parseInt(jumpCard.getAttribute('data-jump-lesson'), 10);
+          if (jKey && jLesson) {
+            activeSolLesson = jLesson;
+            activeSolPageKey = jKey;
+            solSearchQuery = '';
+            if (solSearchInput) solSearchInput.value = '';
+            if (solClearSearchBtn) solClearSearchBtn.style.display = 'none';
+            renderSolutions();
+            scrollToTopIfScrolled();
+          }
+        }
+      });
+    }
+
+    if (solPrevPageBtn) solPrevPageBtn.addEventListener('click', () => stepSolPage(-1));
+    if (solNextPageBtn) solNextPageBtn.addEventListener('click', () => stepSolPage(1));
+    if (solTopPrevBtn) solTopPrevBtn.addEventListener('click', () => stepSolPage(-1));
+    if (solTopNextBtn) solTopNextBtn.addEventListener('click', () => stepSolPage(1));
+    if (solPrevLessonBtn) solPrevLessonBtn.addEventListener('click', () => stepSolLesson(-1));
+    if (solNextLessonBtn) solNextLessonBtn.addEventListener('click', () => stepSolLesson(1));
+
+    document.addEventListener('keydown', (e) => {
+      if (activeTab !== 'solutions') return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea') return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepSolPage(1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepSolPage(-1);
+      } else if (e.code === 'Space' && solQuizToggleBtn) {
+        e.preventDefault();
+        solQuizToggleBtn.click();
+      }
+    });
+
+    attachDialSwipe(solLessonBar);
+    attachDialSwipe(solPageBar);
+    renderSolLessonBar();
+    renderSolPageBar();
+  }
+
+  // -------------------------------------------------------------
+  // 16. Bootstrap Application
   // -------------------------------------------------------------
   function init() {
     try { localStorage.removeItem('mq_theme'); } catch(e) {}
@@ -1507,11 +2785,13 @@
     initSwipeGestures();
     initAlphabetBar();
     initRuleFilters();
+    initAyahFilters();
     initTajweedSkipper();
+    initSolutions();
     initSearchEvents();
     initAntiCopy();
     initBackToTop();
-    renderWords(); // Defaults directly to Words view
+    switchTab('solutions'); // Defaults directly to Solutions view
   }
 
   if (document.readyState === 'loading') {

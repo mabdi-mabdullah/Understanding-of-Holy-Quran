@@ -20,7 +20,10 @@
 
   const tajweedCollection = (typeof TAJWEED_DATA !== 'undefined') ? TAJWEED_DATA : [];
 
-  const translationsCollection = (typeof TRANSLATIONS_DATA !== 'undefined') ? TRANSLATIONS_DATA : [];
+  const translationsCollection = [
+    ...(typeof TRANSLATIONS_U1 !== 'undefined' ? TRANSLATIONS_U1 : []),
+    ...(typeof TRANSLATIONS_DATA !== 'undefined' ? TRANSLATIONS_DATA : [])
+  ];
 
   const solutionsManifest = (typeof SOLUTIONS_MANIFEST !== 'undefined') ? SOLUTIONS_MANIFEST : { units: [] };
   const solutionsPagesMap = (typeof window !== 'undefined' && window.SOLUTIONS_PAGES) ? window.SOLUTIONS_PAGES : {};
@@ -33,7 +36,7 @@
   let activeRuleUnit = '1'; // Default: Unit 1
   let activeRuleIndex = 0; // Local index within current unit rules
   let rulesDisplayMode = 'all'; // 'all' (Brief Overview grid) | 'island' (one rule at a time)
-  let activeAyahUnit = '5'; // Default: Unit 5 (Active coursework)
+  let activeAyahUnit = '1'; // Default: Unit 1 (Complete: 15 Exercise Lessons, 184 Items)
   let activeAyahLesson = '1'; // Default: Lesson 01 (NO ALL TAB)
   let singleLangMode = 'UR'; // 'UR' (default) | 'EN' for Tajweed & Rules
   let searchQuery = '';
@@ -89,12 +92,14 @@
 
   // Ayahs (Translations) View Elements
   const ayahUnitBar = document.getElementById('ayahUnitBar');
-  const customAyahSelectWrapper = document.getElementById('customAyahSelectWrapper');
-  const customAyahTrigger = document.getElementById('customAyahTrigger');
-  const customAyahTriggerBadge = document.getElementById('customAyahTriggerBadge');
-  const customAyahTriggerTitle = document.getElementById('customAyahTriggerTitle');
-  const customAyahMenu = document.getElementById('customAyahMenu');
-  const ayahLessonSelect = document.getElementById('ayahLessonSelect');
+  const ayahDialRow = document.getElementById('ayahDialRow');
+  const ayahLessonBar = document.getElementById('ayahLessonBar');
+  const ayahPrevLessonBtn = document.getElementById('ayahPrevLessonBtn');
+  const ayahNextLessonBtn = document.getElementById('ayahNextLessonBtn');
+  const ayahStepper = document.getElementById('ayahStepper');
+  const ayahPrevStepBtn = document.getElementById('ayahPrevStepBtn');
+  const ayahStepperInfo = document.getElementById('ayahStepperInfo');
+  const ayahNextStepBtn = document.getElementById('ayahNextStepBtn');
   const ayahsList = document.getElementById('ayahsList');
 
   // Header & Global Controls
@@ -1452,224 +1457,217 @@
   // -------------------------------------------------------------
   // 9. Translations & Quranic Phrases View
   // -------------------------------------------------------------
+  function getAyahUnitLessons(unitStr) {
+    const uNum = parseInt(unitStr, 10);
+    if (solutionsManifest && Array.isArray(solutionsManifest.units)) {
+      const uObj = solutionsManifest.units.find(u => u.unit === uNum);
+      if (uObj && Array.isArray(uObj.lessons) && uObj.lessons.length > 0) {
+        return uObj.lessons.map(l => l.lesson).sort((a, b) => a - b);
+      }
+    }
+    const unitItems = translationsCollection.filter(t => t.unit.toString() === unitStr);
+    return [...new Set(unitItems.map(t => t.lesson))].sort((a, b) => a - b);
+  }
+
+  function stepAyahLesson(delta) {
+    const lessons = getAyahUnitLessons(activeAyahUnit);
+    if (lessons.length === 0) return;
+    const curIdx = lessons.indexOf(parseInt(activeAyahLesson, 10));
+    const nextIdx = curIdx + delta;
+    if (nextIdx >= 0 && nextIdx < lessons.length) {
+      activeAyahLesson = lessons[nextIdx].toString();
+      scrollToTopIfScrolled();
+      renderAyahs();
+    }
+  }
+
   function initAyahFilters() {
     if (!ayahUnitBar) return;
 
-    // Unit Pills Event Listeners (Scoped to Translations view)
     const unitPills = ayahUnitBar.querySelectorAll('.rule-unit-pill');
     unitPills.forEach(pill => {
       pill.addEventListener('click', () => {
         const targetUnit = pill.getAttribute('data-unit');
         if (targetUnit && targetUnit !== activeAyahUnit) {
           activeAyahUnit = targetUnit;
-          const unitItems = translationsCollection.filter(t => t.unit.toString() === activeAyahUnit);
-          const lessons = [...new Set(unitItems.map(t => t.lesson))].sort((a, b) => a - b);
+          const lessons = getAyahUnitLessons(activeAyahUnit);
           activeAyahLesson = lessons.length > 0 ? lessons[0].toString() : '1';
           unitPills.forEach(p => p.classList.toggle('active', p.getAttribute('data-unit') === activeAyahUnit));
-
-          populateAyahLessonSelect();
           scrollToTopIfScrolled();
           renderAyahs();
         }
       });
     });
 
-    // Custom Dropdown Trigger Click
-    if (customAyahTrigger) {
-      customAyahTrigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleCustomAyahDropdown();
+    if (ayahLessonBar) {
+      let isDown = false, startX = 0, scrollStart = 0, didDrag = false;
+      ayahLessonBar.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        isDown = true;
+        didDrag = false;
+        startX = e.clientX;
+        scrollStart = ayahLessonBar.scrollLeft;
+        ayahLessonBar.classList.add('is-dragging');
       });
+      window.addEventListener('pointermove', (e) => {
+        if (!isDown) return;
+        const dx = e.clientX - startX;
+        if (Math.abs(dx) > 4) didDrag = true;
+        if (didDrag) ayahLessonBar.scrollLeft = scrollStart - dx;
+      });
+      const stopDrag = () => {
+        if (!isDown) return;
+        isDown = false;
+        ayahLessonBar.classList.remove('is-dragging');
+        if (didDrag) {
+          setTimeout(() => { didDrag = false; }, 0);
+        }
+      };
+      window.addEventListener('pointerup', stopDrag);
+      window.addEventListener('pointercancel', stopDrag);
+      ayahLessonBar.addEventListener('click', (e) => {
+        if (didDrag) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
     }
 
-    // Dismiss on click outside
-    document.addEventListener('click', (e) => {
-      if (customAyahSelectWrapper && !customAyahSelectWrapper.contains(e.target)) {
-        closeCustomAyahDropdown();
-      }
-    });
+    if (ayahPrevLessonBtn) ayahPrevLessonBtn.addEventListener('click', () => stepAyahLesson(-1));
+    if (ayahNextLessonBtn) ayahNextLessonBtn.addEventListener('click', () => stepAyahLesson(1));
+    if (ayahPrevStepBtn) ayahPrevStepBtn.addEventListener('click', () => stepAyahLesson(-1));
+    if (ayahNextStepBtn) ayahNextStepBtn.addEventListener('click', () => stepAyahLesson(1));
+  }
 
-    // Keyboard navigation
-    if (customAyahSelectWrapper) {
-      customAyahSelectWrapper.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          closeCustomAyahDropdown();
-          if (customAyahTrigger) customAyahTrigger.focus();
+  function renderAyahDial(lessons, populatedSet) {
+    if (!ayahDialRow || !ayahLessonBar) return;
+    if (!lessons || lessons.length === 0) {
+      ayahDialRow.style.display = 'none';
+      return;
+    }
+    ayahDialRow.style.display = '';
+    ayahLessonBar.innerHTML = '';
+    const activeNum = parseInt(activeAyahLesson, 10);
+    lessons.forEach(lNum => {
+      const isSelected = lNum === activeNum;
+      const isEmpty = populatedSet && !populatedSet.has(lNum);
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = `sol-dial-pill ${isSelected ? 'active' : ''}${isEmpty ? ' is-empty' : ''}`;
+      pill.setAttribute('role', 'tab');
+      pill.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      if (isEmpty) pill.setAttribute('title', 'اس سبق میں تراجم کی مشق نہیں');
+      pill.textContent = String(lNum);
+      pill.addEventListener('click', () => {
+        if (activeAyahLesson !== lNum.toString()) {
+          activeAyahLesson = lNum.toString();
+          scrollToTopIfScrolled();
+          renderAyahs();
         }
       });
-    }
-
-    populateAyahLessonSelect();
-  }
-
-  function populateAyahLessonSelect() {
-    if (!customAyahMenu) return;
-    const isUr = true;
-    customAyahMenu.innerHTML = '';
-
-    const unitItems = translationsCollection.filter(t => t.unit.toString() === activeAyahUnit);
-    const lessons = [...new Set(unitItems.map(t => t.lesson))].sort((a, b) => a - b);
-    const checkSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
-
-    if (lessons.length > 0 && !lessons.includes(parseInt(activeAyahLesson, 10))) {
-      activeAyahLesson = lessons[0].toString();
-    }
-
-    // Populate Dropdown Popover (Individual lessons only, No ALL option)
-    lessons.forEach(lNum => {
-      const isSelected = activeAyahLesson === lNum.toString();
-      const lItems = unitItems.filter(t => t.lesson === lNum);
-      const lStr = lNum < 10 ? `0${lNum}` : `${lNum}`;
-      const optDiv = document.createElement('div');
-      optDiv.className = `custom-dropdown-opt ${isSelected ? 'active' : ''}`;
-      optDiv.setAttribute('role', 'option');
-      optDiv.setAttribute('data-value', lNum.toString());
-      optDiv.setAttribute('tabindex', '0');
-      optDiv.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-      optDiv.innerHTML = `
-        <div class="custom-opt-lead">
-          <span class="custom-opt-badge">L${lStr}</span>
-          <span class="custom-opt-title">${isUr ? `سبق ${lStr}` : `Lesson ${lStr}`} (${lItems.length})</span>
-        </div>
-        <span class="custom-opt-check" aria-hidden="true">${checkSvg}</span>
-      `;
-      optDiv.addEventListener('click', () => {
-        activeAyahLesson = lNum.toString();
-        closeCustomAyahDropdown();
-        scrollToTopIfScrolled();
-        renderAyahs();
-      });
-      customAyahMenu.appendChild(optDiv);
+      ayahLessonBar.appendChild(pill);
     });
-
-    syncCustomAyahTriggerUI(unitItems, lessons);
-  }
-
-  function syncCustomAyahTriggerUI(unitItems, lessons) {
-    if (!customAyahTrigger) return;
-    if (!unitItems) unitItems = translationsCollection.filter(t => t.unit.toString() === activeAyahUnit);
-    const isUr = true;
-
-    if (customAyahSelectWrapper) {
-      customAyahSelectWrapper.setAttribute('dir', isUr ? 'rtl' : 'ltr');
+    const activePill = ayahLessonBar.querySelector('.sol-dial-pill.active');
+    if (activePill) {
+      activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
-
-    const lNum = parseInt(activeAyahLesson, 10);
-    const lStr = lNum < 10 ? `0${lNum}` : `${lNum}`;
-    const lCount = unitItems.filter(t => t.lesson === lNum).length;
-    if (customAyahTriggerBadge) customAyahTriggerBadge.textContent = `L${lStr}`;
-    if (customAyahTriggerTitle) customAyahTriggerTitle.textContent = isUr
-      ? `سبق ${lStr} کے تراجم (${lCount})`
-      : `Lesson ${lStr} Phrases (${lCount})`;
-  }
-
-  function toggleCustomAyahDropdown() {
-    if (!customAyahSelectWrapper) return;
-    const isOpen = customAyahSelectWrapper.classList.contains('open');
-    if (isOpen) {
-      closeCustomAyahDropdown();
-    } else {
-      openCustomAyahDropdown();
-    }
-  }
-
-  function openCustomAyahDropdown() {
-    if (!customAyahSelectWrapper || !customAyahTrigger) return;
-    customAyahSelectWrapper.classList.add('open');
-    customAyahTrigger.setAttribute('aria-expanded', 'true');
-    const activeOpt = customAyahSelectWrapper.querySelector('.custom-dropdown-opt.active');
-    if (activeOpt) {
-      activeOpt.focus();
-    }
-  }
-
-  function closeCustomAyahDropdown() {
-    if (!customAyahSelectWrapper || !customAyahTrigger) return;
-    customAyahSelectWrapper.classList.remove('open');
-    customAyahTrigger.setAttribute('aria-expanded', 'false');
+    const idx = lessons.indexOf(activeNum);
+    if (ayahPrevLessonBtn) ayahPrevLessonBtn.disabled = idx <= 0;
+    if (ayahNextLessonBtn) ayahNextLessonBtn.disabled = idx < 0 || idx >= lessons.length - 1;
   }
 
   function renderAyahs() {
     if (!ayahsList) return;
-    const isUr = true;
 
-    // Synchronize Unit Pills in Ayah Unit Bar
     if (ayahUnitBar) {
       const unitPills = ayahUnitBar.querySelectorAll('.rule-unit-pill');
       unitPills.forEach(p => p.classList.toggle('active', p.getAttribute('data-unit') === activeAyahUnit));
     }
 
-    // Filter translations strictly for current unit and lesson (NO ALL MODE)
     const unitItems = translationsCollection.filter(t => t.unit.toString() === activeAyahUnit);
-    let items = unitItems.filter(t => t.lesson.toString() === activeAyahLesson);
 
-    syncCustomAyahTriggerUI(unitItems);
-
-    if (items.length === 0) {
-      const badgeText = isUr ? 'زیرِ تدوین' : 'Pending Assignment';
-      const headingText = isUr ? `یونٹ ${activeAyahUnit} کے تراجم تدوین کے مراحل میں ہیں` : `Unit ${activeAyahUnit} Translations in Preparation`;
-      const descText = isUr
-        ? 'اس یونٹ کے تراجم اسباق اور مشقوں کے ساتھ مرحلہ وار شامل کیے جا رہے ہیں۔ فی الوقت یونٹ 5 (اسباق 01، 02 اور 03) کے 175 تراجم فعال ہیں۔'
-        : `Translations for Unit ${activeAyahUnit} will be integrated progressively as assignments proceed. Currently, Unit 5 (Lessons 01, 02 & 03 - 175 items) is active.`;
-
+    if (unitItems.length === 0) {
+      if (ayahDialRow) ayahDialRow.style.display = 'none';
+      if (ayahStepper) ayahStepper.style.display = 'none';
       ayahsList.innerHTML = `
-        <article class="doc-sheet ${isUr ? 'doc-rtl' : 'doc-ltr'}" dir="${isUr ? 'rtl' : 'ltr'}">
-          <header class="doc-header simple-doc-header">
-            <h1 class="doc-title">${isUr ? 'قرآنی آیات اور تراجم' : 'Quranic Verse Translations & Slices'}</h1>
-          </header>
+        <article class="doc-sheet trans-sheet doc-rtl" dir="rtl" lang="ur">
           <div class="empty-state">
-            <span class="under-construction-badge">${badgeText}</span>
-            <div class="empty-state-text">${headingText}</div>
-            <div class="empty-state-hint">${descText}</div>
+            <span class="under-construction-badge">زیرِ تدوین</span>
+            <div class="empty-state-text">یونٹ ${activeAyahUnit} کے تراجم تدوین کے مراحل میں ہیں</div>
+            <div class="empty-state-hint">اس یونٹ کے تراجم اسباق اور مشقوں کے ساتھ مرحلہ وار شامل کیے جا رہے ہیں۔ فی الوقت یونٹ 1 (15 اسباق، 184 تراجم) اور یونٹ 5 (اسباق 01 تا 03، 175 تراجم) فعال ہیں۔</div>
           </div>
         </article>
       `;
       return;
     }
 
-    // Render translation cards (Clean hero chunk layout; zero pills, zero references, zero dividing lines)
-    const cardsHtml = items.map(item => {
-      const hasChunks = item.chunks && item.chunks.length > 0;
+    const allLessons = getAyahUnitLessons(activeAyahUnit);
+    const populatedSet = new Set(unitItems.map(t => t.lesson));
+    if (allLessons.length > 0 && !allLessons.includes(parseInt(activeAyahLesson, 10))) {
+      activeAyahLesson = allLessons[0].toString();
+    }
 
-      // Chunks HTML (Boxes without dividing lines)
-      let chunksHtml = '';
-      if (hasChunks) {
-        const chunkTiles = item.chunks.map(c => {
-          const meaningHtml = isUr
-            ? `<span class="chunk-meaning-ur font-ur" dir="rtl">${escapeHTML(c.ur || '')}</span>`
-            : `<span class="chunk-meaning-en font-en" dir="ltr">${escapeHTML(c.en || '')}</span>`;
-          return `
-            <div class="ayah-chunk-tile">
-              <span class="chunk-ar font-ar" dir="rtl">${escapeHTML(c.ar || '')}</span>
-              ${meaningHtml}
-            </div>
-          `;
-        }).join('');
+    renderAyahDial(allLessons, populatedSet);
 
-        chunksHtml = `<div class="ayah-chunks-wrap" dir="rtl">${chunkTiles}</div>`;
-      }
+    const items = unitItems.filter(t => t.lesson.toString() === activeAyahLesson);
 
-      // If boxes are rendered, do not show redundant complete phrase above them
-      const arabicHeroHtml = hasChunks ? '' : `
-        <div class="ayah-arabic-hero font-ar" dir="rtl">
-          ${escapeHTML(item.arabic)}
-        </div>
+    if (items.length === 0) {
+      ayahsList.innerHTML = `
+        <article class="doc-sheet trans-sheet doc-rtl" dir="rtl" lang="ur">
+          <div class="trans-lesson-empty">اس سبق میں قرآنی آیات کے تراجم کی کوئی مشق شامل نہیں۔</div>
+        </article>
       `;
+    } else {
+      const rowsHtml = items.map(item => {
+        const hasChunks = item.chunks && item.chunks.length > 0;
+        let chunksHtml = '';
+        if (hasChunks) {
+          const chunkTiles = item.chunks.map(c => `
+            <div class="ayah-chunk-tile">
+              <span class="chunk-ar font-ar" dir="rtl" lang="ar">${escapeHTML(c.ar || '')}</span>
+              <span class="chunk-meaning-ur" dir="rtl">${escapeHTML(c.ur || '')}</span>
+            </div>
+          `).join('');
+          const hasEllipsis = item.hasEllipsis || (item.arabic && item.arabic.trim().endsWith('...'));
+          const ellipsisHtml = hasEllipsis ? '<span class="chunk-ellipsis" aria-hidden="true">…</span>' : '';
+          chunksHtml = `<div class="ayah-chunks-wrap" dir="rtl">${chunkTiles}${ellipsisHtml}</div>`;
+        }
 
-      return `
-        <article class="ayah-card" id="${item.id}">
-          ${arabicHeroHtml}
+        const arabicHeroHtml = hasChunks ? '' : `
+          <div class="ayah-arabic-hero font-ar" dir="rtl" lang="ar">
+            ${escapeHTML(item.arabic)}
+          </div>
+        `;
 
-          ${chunksHtml}
+        return `
+          <div class="trans-item" id="${item.id}">
+            ${arabicHeroHtml}
+            ${chunksHtml}
+            <div class="ayah-urdu-text" dir="rtl">${formatTranslationWithBraces(item.urdu)}</div>
+          </div>
+        `;
+      }).join('');
 
-          <div class="ayah-trans-row single-lang">
-            <div class="ayah-urdu-text font-ur" dir="rtl">${formatTranslationWithBraces(item.urdu)}</div>
+      ayahsList.innerHTML = `
+        <article class="doc-sheet trans-sheet doc-rtl" dir="rtl" lang="ur">
+          <header class="trans-sheet-head">
+            <span>یونٹ ${activeAyahUnit} · سبق ${activeAyahLesson}</span>
+            <span>${items.length} تراجم</span>
+          </header>
+          <div class="trans-items-flow">
+            ${rowsHtml}
           </div>
         </article>
       `;
-    }).join('');
+    }
 
-    ayahsList.innerHTML = cardsHtml;
+    if (ayahStepper) {
+      const lIdx = allLessons.indexOf(parseInt(activeAyahLesson, 10));
+      ayahStepper.style.display = 'flex';
+      if (ayahPrevStepBtn) ayahPrevStepBtn.disabled = lIdx <= 0;
+      if (ayahNextStepBtn) ayahNextStepBtn.disabled = lIdx < 0 || lIdx >= allLessons.length - 1;
+      if (ayahStepperInfo) ayahStepperInfo.textContent = `سبق ${activeAyahLesson}`;
+    }
   }
 
   // -------------------------------------------------------------
@@ -1736,9 +1734,19 @@
   // 11. Anti-Copy Protection
   // -------------------------------------------------------------
   function initAntiCopy() {
-    document.addEventListener('copy', e => {
-      const tag = e.target ? e.target.tagName : '';
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+    const isEditable = (el) => Boolean(el && el.closest && el.closest('input, textarea, [contenteditable="true"]'));
+
+    ['copy', 'cut', 'contextmenu', 'selectstart', 'dragstart'].forEach(evt => {
+      document.addEventListener(evt, e => {
+        if (!isEditable(e.target)) {
+          e.preventDefault();
+        }
+      });
+    });
+
+    document.addEventListener('keydown', e => {
+      if (isEditable(e.target)) return;
+      if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a', 's', 'u'].includes((e.key || '').toLowerCase())) {
         e.preventDefault();
       }
     });
@@ -1747,6 +1755,171 @@
   // -------------------------------------------------------------
   // 13. Floating Back to Top Button
   // -------------------------------------------------------------
+  function initMobileDesktopHint() {
+    const hint = document.getElementById('mobileDesktopHint');
+    const dismissBtn = document.getElementById('dismissMobileHintBtn');
+    if (!hint) return;
+    try {
+      if (sessionStorage.getItem('lexicon_hide_mobile_hint') === '1') {
+        hint.classList.add('is-dismissed');
+      }
+    } catch (e) {}
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', () => {
+        hint.classList.add('is-dismissed');
+        try { sessionStorage.setItem('lexicon_hide_mobile_hint', '1'); } catch (e) {}
+      });
+    }
+  }
+
+  function initFeedbackModal() {
+    const openBtn = document.getElementById('openFeedbackBtn');
+    const modal = document.getElementById('feedbackModal');
+    const closeBtn = document.getElementById('closeFeedbackBtn');
+    const cancelBtn = document.getElementById('cancelFeedbackBtn');
+    const form = document.getElementById('feedbackForm');
+    const locationLine = document.getElementById('fbLocationLine');
+    const catGrid = document.getElementById('fbCategoryGrid');
+    const detailsInput = document.getElementById('fbDetails');
+    const contactInput = document.getElementById('fbContact');
+    const statusEl = document.getElementById('fbStatus');
+    const submitBtn = document.getElementById('submitFeedbackBtn');
+    const externalLink = document.getElementById('fbExternalLink');
+    if (!openBtn || !modal || !form) return;
+
+    const FORM_ACTION = 'https://docs.google.com/forms/d/e/1FAIpQLSfgOW-zkFYycHsKgAz1iDJDUSrlEeOkuzFRxcpQuCSQMJ1bFw/formResponse';
+    const FORM_VIEW = 'https://docs.google.com/forms/d/e/1FAIpQLSfgOW-zkFYycHsKgAz1iDJDUSrlEeOkuzFRxcpQuCSQMJ1bFw/viewform?usp=pp_url';
+    const ENTRY_LOC = 'entry.1604168138';
+    const ENTRY_CAT = 'entry.1960758449';
+    const ENTRY_DETAILS = 'entry.1691487054';
+    const ENTRY_CONTACT = 'entry.94233387';
+
+    let selectedCat = 'Translation';
+
+    const getCurrentLocation = () => {
+      if (activeTab === 'solutions') {
+        const flat = getUnitFlatPages(activeSolUnit);
+        const cur = flat.find(p => p.key === activeSolPageKey);
+        const pageNum = cur ? cur.bookPage : '';
+        return `Solutions · Unit ${activeSolUnit} · Lesson ${activeSolLesson}${pageNum ? ` · Page ${pageNum}` : ''}`;
+      }
+      if (activeTab === 'ayahs') {
+        return `Translations · Unit ${activeAyahUnit} · Lesson ${activeAyahLesson}`;
+      }
+      if (activeTab === 'rules') {
+        return `Rules · Unit ${activeRuleUnit}`;
+      }
+      if (activeTab === 'words') {
+        return `Words${activeLetter && activeLetter !== 'ALL' ? ` · ${activeLetter}` : ''}`;
+      }
+      return `Tajweed · ${singleLangMode === 'UR' ? 'Urdu' : 'English'}`;
+    };
+
+    const syncExternalLink = () => {
+      if (!externalLink) return;
+      const loc = getCurrentLocation();
+      externalLink.href = `${FORM_VIEW}&${ENTRY_LOC}=${encodeURIComponent(loc)}&${ENTRY_CAT}=${encodeURIComponent(selectedCat)}`;
+    };
+
+    const openModal = () => {
+      if (locationLine) locationLine.textContent = getCurrentLocation();
+      if (statusEl) {
+        statusEl.textContent = '';
+        statusEl.classList.remove('is-error');
+      }
+      syncExternalLink();
+      modal.hidden = false;
+      if (detailsInput) detailsInput.focus();
+    };
+
+    const closeModal = () => {
+      modal.hidden = true;
+    };
+
+    openBtn.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.hidden) {
+        closeModal();
+      }
+    });
+
+    if (catGrid) {
+      catGrid.querySelectorAll('.fb-cat-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          selectedCat = pill.getAttribute('data-cat') || 'Translation';
+          catGrid.querySelectorAll('.fb-cat-pill').forEach(p => {
+            const isActive = p === pill;
+            p.classList.toggle('active', isActive);
+            p.setAttribute('aria-checked', isActive ? 'true' : 'false');
+          });
+          syncExternalLink();
+        });
+      });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const details = detailsInput ? detailsInput.value.trim() : '';
+      if (!details) {
+        if (statusEl) {
+          statusEl.textContent = 'Please add a short description first.';
+          statusEl.classList.add('is-error');
+        }
+        if (detailsInput) detailsInput.focus();
+        return;
+      }
+
+      const loc = getCurrentLocation();
+      const contact = contactInput ? contactInput.value.trim() : '';
+      const body = new URLSearchParams();
+      body.append(ENTRY_LOC, loc);
+      body.append(ENTRY_CAT, selectedCat);
+      body.append(ENTRY_DETAILS, details);
+      if (contact) body.append(ENTRY_CONTACT, contact);
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending...';
+      }
+      if (statusEl) {
+        statusEl.textContent = '';
+        statusEl.classList.remove('is-error');
+      }
+
+      try {
+        await fetch(FORM_ACTION, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: body.toString()
+        });
+        if (statusEl) statusEl.textContent = 'Thank you — report received.';
+        form.reset();
+        setTimeout(() => {
+          closeModal();
+          if (statusEl) statusEl.textContent = '';
+        }, 1100);
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = 'Could not send directly. Please use "Open in Google Forms".';
+          statusEl.classList.add('is-error');
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Send';
+        }
+      }
+    });
+  }
+
   function initBackToTop() {
     if (!backToTopBtn) return;
 
@@ -1776,17 +1949,34 @@
 
   function initSwipeGestures() {
     const mainContainer = document.querySelector('.container') || document.body;
+    let swipeIgnored = false;
+
+    const isInsideHorizontalScroller = (target) => {
+      if (!target || !target.closest) return false;
+      if (target.closest('.sol-table-wrap, table, .sol-dial-track, .tajweed-topic-bar, .main-tabs, #alphabetBar, .filter-select, .rule-unit-bar')) {
+        return true;
+      }
+      let el = target;
+      while (el && el !== mainContainer && el !== document.body) {
+        if (el.scrollWidth > el.clientWidth + 2) return true;
+        el = el.parentElement;
+      }
+      return false;
+    };
 
     mainContainer.addEventListener('touchstart', (e) => {
-      if (e.target.closest('#alphabetBar') || e.target.closest('.filter-select') || e.target.closest('.rule-unit-bar')) {
+      if (isInsideHorizontalScroller(e.target)) {
+        swipeIgnored = true;
         return;
       }
+      swipeIgnored = false;
       touchStartX = e.changedTouches[0].clientX;
       touchStartY = e.changedTouches[0].clientY;
     }, { passive: true });
 
     mainContainer.addEventListener('touchend', (e) => {
-      if (e.target.closest('#alphabetBar') || e.target.closest('.filter-select') || e.target.closest('.rule-unit-bar')) {
+      if (swipeIgnored || isInsideHorizontalScroller(e.target)) {
+        swipeIgnored = false;
         return;
       }
       touchEndX = e.changedTouches[0].clientX;
@@ -2149,9 +2339,27 @@
 
   function wrapArabicRuns(escapedText) {
     if (!escapedText) return '';
-    // Wrap vocalized Arabic words/phrases (containing Arabic diacritics) in .sol-ar-inline for Amiri font
-    return escapedText.replace(/((?:[\u0600-\u06FF\u0670\u06D6-\u06EDـ]+[\u064B-\u065F\u0670][\u0600-\u06FF\u064B-\u065F\u0670ـ]*)(?:\s+[\u0600-\u06FF\u064B-\u065F\u0670ـ]+[\u064B-\u065F\u0670][\u0600-\u06FF\u064B-\u065F\u0670ـ]*)*)/g,
-      '<span class="sol-ar-inline" lang="ar" dir="rtl">$1</span>');
+    // Guard against nested .sol-ar-inline spans by splitting on existing HTML tags / placeholders
+    const arChar = '[\\u0621-\\u064A\\u0671-\\u06D3\\u06D6-\\u06EDـ]';
+    const arDiac = '[\\u064B-\\u065F\\u0670]';
+    const nonKasrahDiac = '[\\u064B-\\u064F\\u0651-\\u0653\\u0655-\\u065F\\u0670]';
+    const urduOnly = '[\\u0679\\u067E\\u0686\\u0688\\u0691\\u0698\\u06A9\\u06AF\\u06BA\\u06BE\\u06C1-\\u06C3\\u06CC\\u06D2]';
+    // Match a single Arabic word that has NO Urdu-only chars (including Urdu yeh ی),
+    // is NOT a bare Urdu adverb whose only diacritic is trailing tanween-alif (e.g. عموماً, مثلاً),
+    // and has either a non-kasrah diacritic, a 1-letter+kasrah, or a non-final kasrah (never bare final izafat kasrah).
+    const anyLetterOrDiac = '[\\u0621-\\u064A\\u0671-\\u06D3\\u064B-\\u065F\\u0670]';
+    const arWord = `(?!${anyLetterOrDiac}*${urduOnly})(?![\\u0621-\\u064A]+\\u0627\\u064B(?!${anyLetterOrDiac}))(?:${arChar}(?:${arChar}|${arDiac})*${nonKasrahDiac}(?:${arChar}|${arDiac})*|${arChar}\\u0650(?=${arChar}|$)(?:${arChar}|${arDiac})*)(?!${anyLetterOrDiac})`;
+    const arPhraseRe = new RegExp(`(^|[\\s(])(${arWord}(?:\\s+${arWord})*)`, 'g');
+    const parenListRe = /\(([\u0621-\u064A][\u064B-\u065F\u0670]*(?:\s*[،,]\s*[\u0621-\u064A][\u064B-\u065F\u0670]*)+)\)/g;
+    const parenSingleRe = /\(([\u0621-\u064A][\u064B-\u065F\u0670]*|[ـ][\u064B-\u065F\u0670]+(?:\s+[ـ][\u064B-\u065F\u0670]+)*|الـ|ون|ات)\)/g;
+
+    return escapedText.split(/(<[^>]+>|%%SOLPH_\d+%%)/g).map((seg, idx) => {
+      if (!seg || idx % 2 === 1) return seg;
+      let out = seg.replace(parenListRe, '(<span class="sol-ar-inline" lang="ar" dir="rtl">$1</span>)');
+      out = out.replace(parenSingleRe, '(<span class="sol-ar-inline" lang="ar" dir="rtl">$1</span>)');
+      out = out.replace(arPhraseRe, '$1<span class="sol-ar-inline" lang="ar" dir="rtl">$2</span>');
+      return out;
+    }).join('');
   }
 
   function formatSolInline(text) {
@@ -2175,14 +2383,14 @@
 
     // 2. Textbook pre-solved meanings: «...» -> .sol-book-given (distinct warm-bronze ink without guillemets)
     html = html.replace(/«([^»]+)»/g, (m, inner) => {
-      return stash(`<span class="sol-book-given">${inner}</span>`);
+      return stash(`<span class="sol-book-given">${wrapArabicRuns(inner)}</span>`);
     });
 
     // 3. Inline Quranic brackets: ﴿...﴾ -> .sol-ayah-inline
     html = html.replace(/(﴿[^﴾]+﴾)/g, (m, inner) => {
       const highlighted = inner
         .replace(/==([\s\S]+?)==/g, '<mark class="sol-hl">$1</mark>')
-        .replace(/\*\*([\s\S]+?)\*\*/g, '<mark class="sol-hl">$1</mark>');
+        .replace(/\*\*([\s\S]+?)\*\*/g, '<mark class="sol-hl sol-hl-given">$1</mark>');
       return stash(`<span class="sol-ayah-inline" lang="ar" dir="rtl">${highlighted}</span>`);
     });
 
@@ -2205,8 +2413,22 @@
   }
 
   function isArabicDominantCell(raw) {
-    if (!raw || raw.indexOf('{{') !== -1) return false;
-    return /[\u064B-\u065F\u0670﴿﴾]/.test(raw);
+    if (!raw || raw.indexOf('{{') !== -1 || raw.indexOf('«') !== -1) return false;
+    // Exclude Urdu-only letters, Urdu yeh+standing-alif (معنیٰ/کبریٰ), and colon-prefixed Urdu labels
+    if (/[\u0679\u067E\u0686\u0688\u0691\u0698\u06A9\u06AF\u06BA\u06BE\u06C1-\u06C3\u06D2]|\u06CC\u0670/.test(raw)) return false;
+    if (/^\s*[\u0600-\u06FF\s]{2,20}:/.test(raw)) return false;
+    // Strip markdown bold/highlight wrappers for checking pure-Arabic structure
+    const stripped = raw.replace(/\*\*|==/g, '').trim();
+    // Pure Quranic bracket cell (no trailing Urdu prose outside ﴿...﴾)
+    if (/^(?:[0-9۰-۹]+[.)]\s*)?﴿[^﴾]+﴾[.۔؟]?$/.test(stripped)) return true;
+    // Exclude cells with parenthesized Urdu prose like "(رب ہے)"
+    if (/\([^)]*[\u0621-\u06FF]{2,}[^)]*\)/.test(stripped) && !/\((?:[\u0621-\u064A][\u064B-\u065F\u0670]*(?:\s*[،,]\s*[\u0621-\u064A][\u064B-\u065F\u0670]*)*)\)/.test(stripped)) {
+      return false;
+    }
+    // Must contain genuine non-izafat Arabic diacritics or non-final kasrah, and every multi-letter word must be vocalized
+    if (!/[\u064B-\u064F\u0651-\u065F\u0670]|[\u0621-\u064A]\u0650[\u0621-\u064A]/.test(stripped)) return false;
+    const words = stripped.replace(/[()،,.\d۰-۹]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    return words.length > 0 && words.every(w => /[\u064B-\u064F\u0651-\u065F\u0670]|[\u0621-\u064A]\u0650[\u0621-\u064A]/.test(w));
   }
 
   function renderSolutionMarkdown(md) {
@@ -2455,6 +2677,14 @@
           }
         });
 
+        const arHeaderCols = new Set();
+        headers.forEach((h, colIdx) => {
+          const cleanH = (h || '').replace(/\*\*|==/g, '').trim();
+          if (/^(?:بغیر اعراب|نامکمل لفظ|حروف|حرف|عربی لفظ(?:\s*\([^)]+\))?|قطعہ)$/.test(cleanH)) {
+            arHeaderCols.add(colIdx);
+          }
+        });
+
         const hasHeaderText = headers.some(h => h.length > 0);
         const theadHtml = hasHeaderText
           ? `<thead><tr>${headers.map((h, colIdx) => `<th${arrowCols.has(colIdx) ? ' class="sol-arrow-col"' : ''}>${formatSolInline(h)}</th>`).join('')}</tr></thead>`
@@ -2469,7 +2699,8 @@
             if (stackMatch && stackMatch[1].trim().length > 0) {
               return `<td><div class="sol-cell-stack"><span>${formatSolInline(stackMatch[1].trim())}</span><span>${formatSolInline(stackMatch[2].trim())}</span></div></td>`;
             }
-            const arClass = isArabicDominantCell(cell) ? ' class="sol-ar-cell"' : '';
+            const isArColCell = arHeaderCols.has(colIdx) && cell.trim().length > 0 && cell.indexOf('{{') === -1 && cell.indexOf('«') === -1;
+            const arClass = (isArColCell || isArabicDominantCell(cell)) ? ' class="sol-ar-cell"' : '';
             return `<td${arClass}>${formatSolInline(cell)}</td>`;
           }).join('');
           return `<tr>${tds}</tr>`;
@@ -2778,6 +3009,67 @@
   // -------------------------------------------------------------
   // 16. Bootstrap Application
   // -------------------------------------------------------------
+  const DEFAULT_TAB_KEY = 'lexicon_default_tab';
+
+  function getSavedDefaultTab() {
+    try {
+      const saved = localStorage.getItem(DEFAULT_TAB_KEY);
+      if (saved && TAB_ORDER.includes(saved)) return saved;
+    } catch (e) {}
+    return 'solutions';
+  }
+
+  function initDefaultTabPrefs() {
+    const openBtn = document.getElementById('openPrefsBtn');
+    const popover = document.getElementById('prefsPopover');
+    if (!openBtn || !popover) return;
+
+    const pills = popover.querySelectorAll('.prefs-tab-pill');
+    const syncPills = (activeKey) => {
+      pills.forEach(p => {
+        p.classList.toggle('active', p.getAttribute('data-default-tab') === activeKey);
+      });
+    };
+
+    syncPills(getSavedDefaultTab());
+
+    const closePopover = () => {
+      popover.hidden = true;
+      openBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    openBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = popover.hidden;
+      popover.hidden = !willOpen;
+      openBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (willOpen) syncPills(getSavedDefaultTab());
+    });
+
+    pills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        const tab = pill.getAttribute('data-default-tab');
+        if (!tab || !TAB_ORDER.includes(tab)) return;
+        try { localStorage.setItem(DEFAULT_TAB_KEY, tab); } catch (e) {}
+        syncPills(tab);
+        switchTab(tab);
+        closePopover();
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!popover.hidden && !popover.contains(e.target) && e.target !== openBtn) {
+        closePopover();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !popover.hidden) {
+        closePopover();
+      }
+    });
+  }
+
   function init() {
     try { localStorage.removeItem('mq_theme'); } catch(e) {}
     initLanguageToggles();
@@ -2790,8 +3082,11 @@
     initSolutions();
     initSearchEvents();
     initAntiCopy();
+    initMobileDesktopHint();
+    initFeedbackModal();
+    initDefaultTabPrefs();
     initBackToTop();
-    switchTab('solutions'); // Defaults directly to Solutions view
+    switchTab(getSavedDefaultTab());
   }
 
   if (document.readyState === 'loading') {

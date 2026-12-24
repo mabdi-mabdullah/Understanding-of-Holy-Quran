@@ -36,10 +36,28 @@
       </div>
 
       <div class="header-right">
-        <div class="header-notice" role="status" aria-label="Dataset development status">
-          <span class="header-notice-label">Working draft</span>
+        <div class="header-notice" role="status" aria-label="Study companion disclaimer">
+          <span class="header-notice-label">Study aid</span>
           <span class="header-notice-sep" aria-hidden="true">·</span>
-          <span class="header-notice-text">Active verification ongoing</span>
+          <span class="header-notice-text">Cross-check with the textbook</span>
+          <span class="header-notice-sep" aria-hidden="true">·</span>
+          <button type="button" id="openFeedbackBtn" class="header-feedback-link">Report issue</button>
+          <span class="header-notice-sep" aria-hidden="true">·</span>
+          <div class="header-prefs-wrap">
+            <button type="button" id="openPrefsBtn" class="header-prefs-btn" aria-haspopup="true" aria-expanded="false" aria-controls="prefsPopover" title="Default startup tab" aria-label="Default startup tab">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            </button>
+            <div id="prefsPopover" class="prefs-popover" role="dialog" aria-label="Default startup tab" hidden>
+              <div class="prefs-label">Open app on</div>
+              <div class="prefs-grid">
+                <button type="button" class="prefs-tab-pill" data-default-tab="tajweed">Tajweed</button>
+                <button type="button" class="prefs-tab-pill" data-default-tab="words">Words</button>
+                <button type="button" class="prefs-tab-pill" data-default-tab="rules">Rules</button>
+                <button type="button" class="prefs-tab-pill" data-default-tab="ayahs">Translations</button>
+                <button type="button" class="prefs-tab-pill active" data-default-tab="solutions">Solutions</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Language Toggles (Visible ONLY for Tajweed tab) -->
@@ -49,6 +67,18 @@
         </div>
       </div>
     </header>
+
+    <div class="source-ticker" role="note" aria-label="Source books and course utility">
+      <div class="source-ticker-track">
+        <span class="source-ticker-seg">Source: Mu'allim al-Quran (<span class="ticker-ar" lang="ar" dir="rtl">معلم القرآن</span> · Units 1–5) &amp; Tajweed Lecture Slides · For SS-1021 (Understanding Holy Quran – I) &amp; SS-1022 (Understanding Holy Quran – II)</span>
+        <span class="source-ticker-seg" aria-hidden="true">Source: Mu'allim al-Quran (<span class="ticker-ar" lang="ar" dir="rtl">معلم القرآن</span> · Units 1–5) &amp; Tajweed Lecture Slides · For SS-1021 (Understanding Holy Quran – I) &amp; SS-1022 (Understanding Holy Quran – II)</span>
+      </div>
+    </div>
+
+    <div id="mobileDesktopHint" class="mobile-desktop-hint" role="note">
+      <span>Best experienced on desktop — wider tables scroll sideways on mobile.</span>
+      <button type="button" id="dismissMobileHintBtn" class="mobile-hint-close" aria-label="Dismiss notice">✕</button>
+    </div>
 
     <!-- Main Navigation Tabs: 1. Tajweed, 2. Words, 3. Rules, 4. Translations, 5. Solutions (Default Active) -->
     <nav class="main-tabs" role="tablist" aria-label="Main study views">
@@ -171,44 +201,29 @@
     </div>
 
     <!-- Tab View 4: Translations (Fourth tab in visual order) -->
-    <div id="viewAyahs" class="tab-view" role="tabpanel" aria-labelledby="tabAyahsBtn" style="display: none;">
-      <!-- Sticky Unit & Lesson Selector Control Deck -->
-      <section class="search-controls">
-        <div class="rule-control-deck">
-          <!-- Direct 1-Click Unit Switcher Bar -->
-          <nav class="rule-unit-bar" id="ayahUnitBar" role="tablist" aria-label="Course Units for Translations">
-            <button class="rule-unit-pill" data-unit="1" type="button">Unit 1</button>
-            <button class="rule-unit-pill" data-unit="2" type="button">Unit 2</button>
-            <button class="rule-unit-pill" data-unit="3" type="button">Unit 3</button>
-            <button class="rule-unit-pill" data-unit="4" type="button">Unit 4</button>
-            <button class="rule-unit-pill active" data-unit="5" type="button">Unit 5</button>
+    <div id="viewAyahs" class="tab-view" dir="rtl" lang="ur" role="tabpanel" aria-labelledby="tabAyahsBtn" style="display: none;">
+      <!-- Unit & Inline Lesson Dial Control Deck -->
+      <section class="search-controls sol-control-deck">
+        <div class="sol-deck-row-top">
+          <nav class="rule-unit-bar sol-unit-bar" id="ayahUnitBar" role="tablist" aria-label="یونٹ منتخب کریں">
+            <button class="rule-unit-pill active" data-unit="1" type="button">یونٹ 1</button>
+            <button class="rule-unit-pill" data-unit="2" type="button">یونٹ 2</button>
+            <button class="rule-unit-pill" data-unit="3" type="button">یونٹ 3</button>
+            <button class="rule-unit-pill" data-unit="4" type="button">یونٹ 4</button>
+            <button class="rule-unit-pill" data-unit="5" type="button">یونٹ 5</button>
           </nav>
+        </div>
 
-          <div class="rule-selector-row" id="ayahSelectorRow">
-            <!-- Custom Apple-Grade Lesson Dropdown -->
-            <div class="custom-select-wrapper" id="customAyahSelectWrapper">
-              <button type="button" class="custom-select-trigger" id="customAyahTrigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Select Lesson">
-                <span class="custom-trigger-leading">
-                  <span class="custom-trigger-badge" id="customAyahTriggerBadge">All Lessons</span>
-                  <span class="custom-trigger-title" id="customAyahTriggerTitle">All Unit 1 Lessons</span>
-                </span>
-                <span class="custom-trigger-chevron" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m6 9 6 6 6-6"/>
-                  </svg>
-                </span>
-              </button>
-
-              <!-- Custom Floating Dropdown Menu Popover -->
-              <div class="custom-dropdown-menu" id="customAyahMenu" role="listbox" aria-label="Lessons List" tabindex="-1">
-                <!-- Populated dynamically by app.js -->
-              </div>
-            </div>
-
-            <!-- Hidden native select for accessibility and syncing -->
-            <select id="ayahLessonSelect" class="filter-select visually-hidden" aria-hidden="true" tabindex="-1">
-              <!-- Populated dynamically by app.js -->
-            </select>
+        <div class="sol-dial-row trans-dial-row" id="ayahDialRow">
+          <div class="sol-dial-group">
+            <span class="sol-strip-label">سبق</span>
+            <button type="button" id="ayahPrevLessonBtn" class="sol-icon-btn" title="پچھلا سبق" aria-label="پچھلا سبق">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <nav class="sol-dial-track" id="ayahLessonBar" role="tablist" aria-label="اسباق"></nav>
+            <button type="button" id="ayahNextLessonBtn" class="sol-icon-btn" title="اگلا سبق" aria-label="اگلا سبق">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
           </div>
         </div>
       </section>
@@ -216,6 +231,12 @@
       <main id="ayahsList" class="ayahs-list" aria-live="polite">
         <!-- Rendered dynamically by app.js -->
       </main>
+
+      <nav id="ayahStepper" class="sol-stepper" style="display: none;" aria-label="اسباق کی ترتیب">
+        <button type="button" id="ayahPrevStepBtn" class="sol-stepper-btn">پچھلا سبق</button>
+        <span id="ayahStepperInfo" class="sol-stepper-info"></span>
+        <button type="button" id="ayahNextStepBtn" class="sol-stepper-btn sol-stepper-btn-primary">اگلا سبق</button>
+      </nav>
     </div>
 
     <!-- Tab View 5: Solutions (Pure Urdu RTL Unit > Lesson > Page, ACTIVE BY DEFAULT) -->
@@ -301,10 +322,60 @@
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
   </button>
 
+  <!-- Quiet Feedback Modal (Submits directly to Google Form) -->
+  <div id="feedbackModal" class="fb-backdrop" role="dialog" aria-modal="true" aria-labelledby="fbModalTitle" hidden>
+    <div class="fb-dialog">
+      <div class="fb-header">
+        <h2 id="fbModalTitle" class="fb-title">Report an issue</h2>
+        <button type="button" id="closeFeedbackBtn" class="fb-close-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="fb-context-bar">
+        <p id="fbLocationLine" class="fb-location"></p>
+        <p class="fb-location-note">Auto-detected from your current page — no need to type it.</p>
+      </div>
+
+      <form id="feedbackForm" class="fb-form">
+        <div class="fb-field">
+          <span class="fb-label">Category</span>
+          <div class="fb-cat-grid" id="fbCategoryGrid" role="radiogroup" aria-label="Issue category">
+            <button type="button" class="fb-cat-pill active" data-cat="Translation" aria-checked="true">Translation</button>
+            <button type="button" class="fb-cat-pill" data-cat="Missing Word" aria-checked="false">Missing Word</button>
+            <button type="button" class="fb-cat-pill" data-cat="Missing Element" aria-checked="false">Missing Element</button>
+            <button type="button" class="fb-cat-pill" data-cat="Font / Layout" aria-checked="false">Font / Layout</button>
+            <button type="button" class="fb-cat-pill" data-cat="Suggestion" aria-checked="false">Suggestion</button>
+            <button type="button" class="fb-cat-pill" data-cat="Other" aria-checked="false">Other</button>
+          </div>
+        </div>
+
+        <label class="fb-field" for="fbDetails">
+          <span class="fb-label">Details</span>
+          <textarea id="fbDetails" class="fb-input fb-textarea" rows="3" dir="auto" required placeholder="Describe what should be fixed or improved..."></textarea>
+        </label>
+
+        <label class="fb-field" for="fbContact">
+          <span class="fb-label">Your name or contact <span class="fb-optional">(optional)</span></span>
+          <input type="text" id="fbContact" class="fb-input" dir="auto" placeholder="Name or email if you'd like a follow-up">
+        </label>
+
+        <p id="fbStatus" class="fb-status" aria-live="polite"></p>
+
+        <div class="fb-footer">
+          <a id="fbExternalLink" class="fb-external-link" href="https://docs.google.com/forms/d/e/1FAIpQLSfgOW-zkFYycHsKgAz1iDJDUSrlEeOkuzFRxcpQuCSQMJ1bFw/viewform" target="_blank" rel="noopener noreferrer">Open in Google Forms</a>
+          <div class="fb-actions">
+            <button type="button" id="cancelFeedbackBtn" class="fb-btn fb-btn-secondary">Cancel</button>
+            <button type="submit" id="submitFeedbackBtn" class="fb-btn fb-btn-primary">Send</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Embedded Data & App Logic -->
   <script src="data/words_data.js"></script>
   <script src="data/rules_data.js"></script>
   <script src="data/tajweed_data.js"></script>
+  <script src="data/translations_u1.js"></script>
   <script src="data/translations_data.js"></script>
   <script src="data/solutions_manifest.js"></script>
   <script src="data/solutions_u1.js"></script>

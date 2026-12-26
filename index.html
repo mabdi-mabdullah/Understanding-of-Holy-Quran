@@ -15,7 +15,7 @@
   <!-- Google Fonts: Amiri (Arabic), Gulzar (Urdu), Inter (English) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Gulzar&family=Inter:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Gulzar&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -51,10 +51,10 @@
               <div class="prefs-label">Open app on</div>
               <div class="prefs-grid">
                 <button type="button" class="prefs-tab-pill" data-default-tab="tajweed">Tajweed</button>
-                <button type="button" class="prefs-tab-pill" data-default-tab="words">Words</button>
+                <button type="button" class="prefs-tab-pill active" data-default-tab="words">Words</button>
                 <button type="button" class="prefs-tab-pill" data-default-tab="rules">Rules</button>
                 <button type="button" class="prefs-tab-pill" data-default-tab="ayahs">Translations</button>
-                <button type="button" class="prefs-tab-pill active" data-default-tab="solutions">Solutions</button>
+                <button type="button" class="prefs-tab-pill" data-default-tab="solutions">Solutions</button>
               </div>
             </div>
           </div>
@@ -76,7 +76,7 @@
     </div>
 
     <div id="mobileDesktopHint" class="mobile-desktop-hint" role="note">
-      <span>Best experienced on desktop — wider tables scroll sideways on mobile.</span>
+      <span>Best on desktop · tables scroll sideways here.</span>
       <button type="button" id="dismissMobileHintBtn" class="mobile-hint-close" aria-label="Dismiss notice">✕</button>
     </div>
 
@@ -85,7 +85,7 @@
       <button id="tabTajweedBtn" class="main-tab-btn" role="tab" aria-selected="false" aria-controls="viewTajweed">
         <span class="tab-text">Tajweed</span>
       </button>
-      <button id="tabWordsBtn" class="main-tab-btn" role="tab" aria-selected="false" aria-controls="viewWords">
+      <button id="tabWordsBtn" class="main-tab-btn active" role="tab" aria-selected="true" aria-controls="viewWords">
         <span class="tab-text">Words</span>
       </button>
       <button id="tabRulesBtn" class="main-tab-btn" role="tab" aria-selected="false" aria-controls="viewRules">
@@ -94,7 +94,7 @@
       <button id="tabAyahsBtn" class="main-tab-btn" role="tab" aria-selected="false" aria-controls="viewAyahs">
         <span class="tab-text">Translations</span>
       </button>
-      <button id="tabSolutionsBtn" class="main-tab-btn active" role="tab" aria-selected="true" aria-controls="viewSolutions">
+      <button id="tabSolutionsBtn" class="main-tab-btn" role="tab" aria-selected="false" aria-controls="viewSolutions">
         <span class="tab-text">Solutions</span>
       </button>
     </nav>
@@ -108,8 +108,8 @@
       </main>
     </div>
 
-    <!-- Tab View 2: Words Dictionary & Universal Search -->
-    <div id="viewWords" class="tab-view" role="tabpanel" aria-labelledby="tabWordsBtn" style="display: none;">
+    <!-- Tab View 2: Words Dictionary & Universal Search (Default Active) -->
+    <div id="viewWords" class="tab-view active" role="tabpanel" aria-labelledby="tabWordsBtn">
       <!-- Sticky Search & Alphabet Controls -->
       <section class="search-controls">
         <!-- Search Input Box prioritizing Arabic & Transliteration -->
@@ -121,7 +121,7 @@
             type="text" 
             id="searchInput" 
             class="search-input" 
-            placeholder="Search Quranic vocabulary (e.g. متقون, taqwa, or pious)... [/]"
+            placeholder="Search Arabic or meaning..."
             autocomplete="off"
             autocorrect="off"
             spellcheck="false"
@@ -146,51 +146,28 @@
     </div>
 
     <!-- Tab View 3: Grammar Rules Reference (Third tab in visual order, hidden initially) -->
-    <div id="viewRules" class="tab-view" role="tabpanel" aria-labelledby="tabRulesBtn" style="display: none;">
-      <!-- Sticky Unit & Rule Selector Control Deck -->
-      <section class="search-controls">
-        <div class="rule-control-deck">
-          <!-- Direct 1-Click Unit Switcher Bar -->
-          <nav class="rule-unit-bar" id="ruleUnitBar" role="tablist" aria-label="Course Units">
-            <button class="rule-unit-pill active" data-unit="1" type="button">Unit 1</button>
-            <button class="rule-unit-pill" data-unit="2" type="button">Unit 2</button>
-            <button class="rule-unit-pill" data-unit="3" type="button">Unit 3</button>
-            <button class="rule-unit-pill" data-unit="4" type="button">Unit 4</button>
-            <button class="rule-unit-pill" data-unit="5" type="button">Unit 5</button>
+    <div id="viewRules" class="tab-view" dir="rtl" lang="ur" role="tabpanel" aria-labelledby="tabRulesBtn" style="display: none;">
+      <section class="search-controls sol-control-deck">
+        <div class="sol-deck-row-top">
+          <nav class="rule-unit-bar sol-unit-bar" id="ruleUnitBar" role="tablist" aria-label="یونٹ منتخب کریں">
+            <button class="rule-unit-pill active" data-unit="1" type="button">یونٹ 1</button>
+            <button class="rule-unit-pill" data-unit="2" type="button">یونٹ 2</button>
+            <button class="rule-unit-pill" data-unit="3" type="button">یونٹ 3</button>
+            <button class="rule-unit-pill" data-unit="4" type="button">یونٹ 4</button>
+            <button class="rule-unit-pill" data-unit="5" type="button">یونٹ 5</button>
           </nav>
+        </div>
 
-          <div class="rule-selector-row" id="ruleSelectorRow">
-            <!-- Custom Apple-Grade Rule Dropdown -->
-            <div class="custom-select-wrapper" id="customRuleSelectWrapper">
-              <button type="button" class="custom-select-trigger" id="customRuleTrigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Select Rule">
-                <span class="custom-trigger-leading">
-                  <span class="custom-trigger-badge" id="customRuleTriggerBadge">Overview</span>
-                  <span class="custom-trigger-title" id="customRuleTriggerTitle">All Unit 1 Rules (Brief Overview)</span>
-                </span>
-                <span class="custom-trigger-chevron" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m6 9 6 6 6-6"/>
-                  </svg>
-                </span>
-              </button>
-
-              <!-- Custom Floating Dropdown Menu Popover -->
-              <div class="custom-dropdown-menu" id="customRuleMenu" role="listbox" aria-label="Rules List" tabindex="-1">
-                <!-- Populated dynamically by app.js -->
-              </div>
-            </div>
-
-            <!-- Hidden native selects kept for accessibility and programmatic syncing -->
-            <select id="ruleUnitSelect" class="filter-select visually-hidden" aria-hidden="true" tabindex="-1">
-              <option value="1" selected>Unit 1</option>
-              <option value="2">Unit 2</option>
-              <option value="3">Unit 3</option>
-              <option value="4">Unit 4</option>
-              <option value="5">Unit 5</option>
-            </select>
-            <select id="ruleSelect" class="filter-select visually-hidden" aria-hidden="true" tabindex="-1">
-              <!-- Populated dynamically by app.js -->
-            </select>
+        <div class="sol-dial-row trans-dial-row" id="ruleDialRow">
+          <div class="sol-dial-group">
+            <span class="sol-strip-label">قاعدہ</span>
+            <button type="button" id="rulePrevDialBtn" class="sol-icon-btn" title="پچھلا قاعدہ" aria-label="پچھلا قاعدہ">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <nav class="sol-dial-track" id="ruleDialBar" role="tablist" aria-label="قواعد"></nav>
+            <button type="button" id="ruleNextDialBtn" class="sol-icon-btn" title="اگلا قاعدہ" aria-label="اگلا قاعدہ">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
           </div>
         </div>
       </section>
@@ -198,6 +175,12 @@
       <main id="rulesList" class="continuous-doc-wrapper" aria-live="polite">
         <!-- Rendered dynamically by app.js -->
       </main>
+
+      <nav id="ruleStepper" class="sol-stepper" style="display: none;" aria-label="قواعد کی ترتیب">
+        <button type="button" id="rulePrevStepBtn" class="sol-stepper-btn">پچھلا قاعدہ</button>
+        <span id="ruleStepperInfo" class="sol-stepper-info"></span>
+        <button type="button" id="ruleNextStepBtn" class="sol-stepper-btn sol-stepper-btn-primary">اگلا قاعدہ</button>
+      </nav>
     </div>
 
     <!-- Tab View 4: Translations (Fourth tab in visual order) -->
@@ -212,6 +195,19 @@
             <button class="rule-unit-pill" data-unit="4" type="button">یونٹ 4</button>
             <button class="rule-unit-pill" data-unit="5" type="button">یونٹ 5</button>
           </nav>
+
+          <div class="sol-tools-group">
+            <label class="trans-page-jump-wrap" for="ayahPageSelect">
+              <span class="sr-only">صفحہ نمبر پر جائیں</span>
+              <select id="ayahPageSelect" class="sol-action-btn trans-page-select" aria-label="صفحہ نمبر پر جائیں">
+                <option value="">صفحہ پر جائیں</option>
+              </select>
+            </label>
+            <button type="button" id="ayahQuizToggleBtn" class="sol-action-btn" aria-pressed="false">
+              <svg class="sol-quiz-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              <span id="ayahQuizToggleLabel">تراجم چھپائیں</span>
+            </button>
+          </div>
         </div>
 
         <div class="sol-dial-row trans-dial-row" id="ayahDialRow">
@@ -239,8 +235,8 @@
       </nav>
     </div>
 
-    <!-- Tab View 5: Solutions (Pure Urdu RTL Unit > Lesson > Page, ACTIVE BY DEFAULT) -->
-    <div id="viewSolutions" class="tab-view solutions-view active" dir="rtl" lang="ur" role="tabpanel" aria-labelledby="tabSolutionsBtn">
+    <!-- Tab View 5: Solutions (Pure Urdu RTL Unit > Lesson > Page) -->
+    <div id="viewSolutions" class="tab-view solutions-view" dir="rtl" lang="ur" role="tabpanel" aria-labelledby="tabSolutionsBtn" style="display: none;">
       <section class="search-controls sol-control-deck">
         <!-- Row 1: Unit Switcher + Study Tools -->
         <div class="sol-deck-row-top">
@@ -257,7 +253,10 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
               <span>تلاش</span>
             </button>
-            <button type="button" id="solQuizToggleBtn" class="sol-action-btn" aria-pressed="false">خود آزمائشی</button>
+            <button type="button" id="solQuizToggleBtn" class="sol-action-btn" aria-pressed="false">
+              <svg class="sol-quiz-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              <span id="solQuizToggleLabel">جوابات چھپائیں</span>
+            </button>
           </div>
         </div>
 
@@ -301,10 +300,6 @@
           </div>
         </div>
       </section>
-
-      <div id="solQuizBanner" class="sol-quiz-banner" style="display: none;">
-        خود آزمائشی موڈ فعال ہے — کسی بھی اردو جواب پر کلک کر کے دیکھیں۔
-      </div>
 
       <main id="solutionsContent" class="solutions-content" aria-live="polite"></main>
 
@@ -375,14 +370,7 @@
   <script src="data/words_data.js"></script>
   <script src="data/rules_data.js"></script>
   <script src="data/tajweed_data.js"></script>
-  <script src="data/translations_u1.js"></script>
-  <script src="data/translations_data.js"></script>
   <script src="data/solutions_manifest.js"></script>
-  <script src="data/solutions_u1.js"></script>
-  <script src="data/solutions_u2.js"></script>
-  <script src="data/solutions_u3.js"></script>
-  <script src="data/solutions_u4.js"></script>
-  <script src="data/solutions_u5.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

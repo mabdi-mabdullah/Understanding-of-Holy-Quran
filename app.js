@@ -20,24 +20,65 @@
 
   const tajweedCollection = (typeof TAJWEED_DATA !== 'undefined') ? TAJWEED_DATA : [];
 
-  const translationsCollection = [
-    ...(typeof TRANSLATIONS_U1 !== 'undefined' ? TRANSLATIONS_U1 : []),
-    ...(typeof TRANSLATIONS_DATA !== 'undefined' ? TRANSLATIONS_DATA : [])
-  ];
+  const loadedScripts = new Map();
+  const loadedSolUnits = new Set();
+  const translationsByUnit = {};
+
+  function loadScriptOnce(src) {
+    if (loadedScripts.has(src)) return loadedScripts.get(src);
+    const promise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => {
+        loadedScripts.delete(src);
+        reject(new Error(`Failed to load ${src}`));
+      };
+      document.head.appendChild(script);
+    });
+    loadedScripts.set(src, promise);
+    return promise;
+  }
+
+  function ensureSolutionsUnitLoaded(unitNum) {
+    const u = parseInt(unitNum, 10);
+    if (loadedSolUnits.has(u)) return Promise.resolve();
+    return loadScriptOnce(`data/solutions_u${u}.js`).then(() => {
+      loadedSolUnits.add(u);
+    });
+  }
+
+  function ensureTranslationsUnitLoaded(unitNum) {
+    const u = parseInt(unitNum, 10);
+    if (Array.isArray(translationsByUnit[u])) {
+      return Promise.resolve(translationsByUnit[u]);
+    }
+    return loadScriptOnce(`data/translations_u${u}.js`).then(() => {
+      const globalKey = `TRANSLATIONS_U${u}`;
+      const arr = (typeof window !== 'undefined' && Array.isArray(window[globalKey])) ? window[globalKey] : [];
+      translationsByUnit[u] = arr;
+      return arr;
+    });
+  }
 
   const solutionsManifest = (typeof SOLUTIONS_MANIFEST !== 'undefined') ? SOLUTIONS_MANIFEST : { units: [] };
-  const solutionsPagesMap = (typeof window !== 'undefined' && window.SOLUTIONS_PAGES) ? window.SOLUTIONS_PAGES : {};
+  if (typeof window !== 'undefined') {
+    window.SOLUTIONS_PAGES = window.SOLUTIONS_PAGES || {};
+  }
+  const solutionsPagesMap = (typeof window !== 'undefined') ? window.SOLUTIONS_PAGES : {};
 
   // -------------------------------------------------------------
   // State
   // -------------------------------------------------------------
-  let activeTab = 'solutions'; // Default: 'solutions' | 'words' | 'tajweed' | 'rules' | 'ayahs'
+  let activeTab = 'words'; // Default: 'words' | 'solutions' | 'tajweed' | 'rules' | 'ayahs'
   let activeLetter = 'ALL';
   let activeRuleUnit = '1'; // Default: Unit 1
   let activeRuleIndex = 0; // Local index within current unit rules
   let rulesDisplayMode = 'all'; // 'all' (Brief Overview grid) | 'island' (one rule at a time)
   let activeAyahUnit = '1'; // Default: Unit 1 (Complete: 15 Exercise Lessons, 184 Items)
   let activeAyahLesson = '1'; // Default: Lesson 01 (NO ALL TAB)
+  let ayahQuizMode = false;
   let singleLangMode = 'UR'; // 'UR' (default) | 'EN' for Tajweed & Rules
   let searchQuery = '';
 
@@ -81,17 +122,21 @@
 
   // Rules View Elements
   const ruleUnitBar = document.getElementById('ruleUnitBar');
-  const customRuleSelectWrapper = document.getElementById('customRuleSelectWrapper');
-  const customRuleTrigger = document.getElementById('customRuleTrigger');
-  const customRuleTriggerBadge = document.getElementById('customRuleTriggerBadge');
-  const customRuleTriggerTitle = document.getElementById('customRuleTriggerTitle');
-  const customRuleMenu = document.getElementById('customRuleMenu');
-  const ruleUnitSelect = document.getElementById('ruleUnitSelect');
-  const ruleSelect = document.getElementById('ruleSelect');
+  const ruleDialRow = document.getElementById('ruleDialRow');
+  const ruleDialBar = document.getElementById('ruleDialBar');
+  const rulePrevDialBtn = document.getElementById('rulePrevDialBtn');
+  const ruleNextDialBtn = document.getElementById('ruleNextDialBtn');
+  const ruleStepper = document.getElementById('ruleStepper');
+  const rulePrevStepBtn = document.getElementById('rulePrevStepBtn');
+  const ruleStepperInfo = document.getElementById('ruleStepperInfo');
+  const ruleNextStepBtn = document.getElementById('ruleNextStepBtn');
   const rulesList = document.getElementById('rulesList');
 
   // Ayahs (Translations) View Elements
   const ayahUnitBar = document.getElementById('ayahUnitBar');
+  const ayahPageSelect = document.getElementById('ayahPageSelect');
+  const ayahQuizToggleBtn = document.getElementById('ayahQuizToggleBtn');
+  const ayahQuizToggleLabel = document.getElementById('ayahQuizToggleLabel');
   const ayahDialRow = document.getElementById('ayahDialRow');
   const ayahLessonBar = document.getElementById('ayahLessonBar');
   const ayahPrevLessonBtn = document.getElementById('ayahPrevLessonBtn');
@@ -147,6 +192,32 @@
       .toLowerCase()
       .replace(/[\u2018\u2019'`]/g, '')
       .replace(/[^a-z0-9]/g, '')
+      .trim();
+  }
+
+  function normalizePhoneticTr(str) {
+    if (!str) return '';
+    return str
+      .replace(/[āâäĀÂÄ]/g, 'a')
+      .replace(/[īîïĪÎÏ]/g, 'i')
+      .replace(/[ūûüŪÛÜ]/g, 'u')
+      .replace(/[ḍḌ]/g, 'z')
+      .replace(/[ẓẒ]/g, 'z')
+      .replace(/[ṣŝṢŜ]/g, 's')
+      .replace(/[ṭṬ]/g, 't')
+      .replace(/[ḥḤ]/g, 'h')
+      .toLowerCase()
+      .replace(/[\u2018\u2019'`ʿʾ]/g, '')
+      .replace(/[^a-z0-9]/g, '')
+      .replace(/dh/g, 'z')
+      .replace(/zh/g, 'z')
+      .replace(/th/g, 's')
+      .replace(/v/g, 'w')
+      .replace(/q/g, 'k')
+      .replace(/oo/g, 'u')
+      .replace(/ee/g, 'i')
+      .replace(/aa/g, 'a')
+      .replace(/([a-z])\1+/g, '$1')
       .trim();
   }
 
@@ -321,17 +392,6 @@
     if (toggleEnglishBtn) toggleEnglishBtn.classList.toggle('active', !isUr);
 
     // Rules & Translations are Urdu-only
-    if (customRuleSelectWrapper) {
-      customRuleSelectWrapper.setAttribute('dir', 'rtl');
-    }
-
-    if (ruleUnitSelect) {
-      Array.from(ruleUnitSelect.options).forEach(opt => {
-        const uVal = opt.value;
-        opt.textContent = `\u200Fیونٹ ${uVal}`;
-      });
-    }
-
     document.querySelectorAll('.rule-unit-bar:not(.lesson-unit-bar):not(.sol-unit-bar) .rule-unit-pill').forEach(pill => {
       const uVal = pill.getAttribute('data-unit');
       if (uVal === 'ALL') {
@@ -340,8 +400,6 @@
         pill.textContent = `یونٹ ${uVal}`;
       }
     });
-
-    populateRuleSelect();
   }
 
   function initLanguageToggles() {
@@ -379,6 +437,7 @@
     if (!wordsCollection || wordsCollection.length === 0) return [];
     const rawQuery = searchQuery.trim();
     const normEnQuery = normalizeEnglish(rawQuery);
+    const phonQuery = normalizePhoneticTr(rawQuery);
     const normArQuery = normalizeArabic(rawQuery);
 
     if (rawQuery.length === 0) {
@@ -397,6 +456,7 @@
     if (normEnQuery.startsWith('al')) {
       normEnQueryWithoutAl = normEnQuery.slice(2);
     }
+    const phonQueryWithoutAl = phonQuery.startsWith('al') ? phonQuery.slice(2) : '';
 
     const scoredMatches = [];
 
@@ -428,6 +488,12 @@
         normTrPrimaryWithoutAl = normTrPrimary.slice(2);
       }
       const normTrParen = trParts.length > 1 ? normalizeEnglish(trParts[1]) : '';
+
+      const phonTrFull = normalizePhoneticTr(w.tr);
+      const phonTrWithoutAl = phonTrFull.startsWith('al') ? phonTrFull.slice(2) : '';
+      const phonTrPrimary = normalizePhoneticTr(trParts[0]);
+      const phonTrPrimaryWithoutAl = phonTrPrimary.startsWith('al') ? phonTrPrimary.slice(2) : '';
+      const phonTrParen = trParts.length > 1 ? normalizePhoneticTr(trParts[1]) : '';
 
       // Exact match on Arabic or Transliteration (Score: 1000)
       const exactAr = normArQuery.length > 0 && (
@@ -480,12 +546,43 @@
         (normEnQueryWithoutAl && (normTrFull.includes(normEnQueryWithoutAl) || normTrPrimary.includes(normEnQueryWithoutAl)))
       );
 
+      const exactPhonTr = phonQuery.length > 0 && (
+        phonTrPrimary === phonQuery ||
+        (phonTrParen && phonTrParen === phonQuery) ||
+        phonTrFull === phonQuery ||
+        (phonQueryWithoutAl && (phonTrFull === phonQueryWithoutAl || phonTrPrimary === phonQueryWithoutAl)) ||
+        (phonTrWithoutAl && phonQuery === phonTrWithoutAl) ||
+        (phonTrPrimaryWithoutAl && phonQuery === phonTrPrimaryWithoutAl)
+      );
+
+      const startsPhonTr = phonQuery.length > 0 && (
+        phonTrPrimary.startsWith(phonQuery) ||
+        (phonTrParen && phonTrParen.startsWith(phonQuery)) ||
+        phonTrFull.startsWith(phonQuery) ||
+        (phonQueryWithoutAl && (phonTrFull.startsWith(phonQueryWithoutAl) || phonTrPrimary.startsWith(phonQueryWithoutAl))) ||
+        (phonTrWithoutAl && phonTrWithoutAl.startsWith(phonQuery)) ||
+        (phonTrPrimaryWithoutAl && phonTrPrimaryWithoutAl.startsWith(phonQuery))
+      );
+
+      const containsPhonTr = phonQuery.length >= 3 && (
+        phonTrFull.includes(phonQuery) ||
+        phonTrPrimary.includes(phonQuery) ||
+        (phonTrParen && phonTrParen.includes(phonQuery)) ||
+        (phonQueryWithoutAl && (phonTrFull.includes(phonQueryWithoutAl) || phonTrPrimary.includes(phonQueryWithoutAl)))
+      );
+
       if (exactAr || exactTr) {
         score = 1000;
+      } else if (exactPhonTr) {
+        score = 900;
       } else if (startsAr || startsTr) {
         score = 500;
+      } else if (startsPhonTr) {
+        score = 450;
       } else if (containsAr || containsTr) {
         score = 250;
+      } else if (containsPhonTr) {
+        score = 200;
       } else {
         // Meaning matches (Score: 10)
         const containsEnMeaning = normEnQuery.length >= 3 && w.cleanEn && 
@@ -638,8 +735,8 @@
     if (currentFilteredWords.length === 0) {
       dictionaryList.innerHTML = `
         <div class="empty-state">
-          <div class="empty-state-text">No words found</div>
-          <div class="empty-state-hint">Try searching without diacritics / اعراب (e.g. متقون, الله) or transliteration (taqwa, lillah).</div>
+          <div class="empty-state-text">No matching words found</div>
+          <div class="empty-state-hint">Try searching without diacritics (e.g. كتاب, الله), by transliteration, or in English or Urdu.</div>
         </div>
       `;
       return;
@@ -687,194 +784,56 @@
     return rulesCollection.filter(r => r.unit === unitNum);
   }
 
-  function getRuleCleanTopic(r, isUr) {
-    if (!r) return '';
-    let raw = isUr ? (r.titleUr || '') : (r.titleEn || '');
-    raw = raw.replace(/^سبق\s*\d+\s*:\s*/i, '').replace(/^Lesson\s*\d+\s*:\s*/i, '');
-    return raw.trim();
+  function saveRuleLastPos() {
+    try {
+      localStorage.setItem('lexicon_rule_pos', JSON.stringify({
+        unit: activeRuleUnit,
+        index: activeRuleIndex,
+        mode: rulesDisplayMode
+      }));
+    } catch (e) {}
   }
 
-  function populateRuleSelect() {
-    const isUr = true;
+  function loadRuleLastPos() {
+    try {
+      const raw = localStorage.getItem('lexicon_rule_pos');
+      if (!raw) return;
+      const pos = JSON.parse(raw);
+      if (pos && pos.unit && rulesCollection.some(r => r.unit.toString() === pos.unit.toString())) {
+        activeRuleUnit = pos.unit.toString();
+        rulesDisplayMode = pos.mode === 'island' ? 'island' : 'all';
+        activeRuleIndex = Number.isInteger(pos.index) && pos.index >= 0 ? pos.index : 0;
+      }
+    } catch (e) {}
+  }
+
+  function stepRuleIndex(delta) {
     const unitRules = getRulesForCurrentUnit();
-
-    // 1. Synchronize Native Hidden Select (for accessibility and fallback)
-    if (ruleSelect) {
-      ruleSelect.innerHTML = '';
-      const allOpt = document.createElement('option');
-      allOpt.value = 'ALL';
-      allOpt.textContent = isUr ? 
-        `\u200Fخلاصہ یونٹ ${activeRuleUnit}` : 
-        `Unit ${activeRuleUnit} Overview`;
-      ruleSelect.appendChild(allOpt);
-
-      unitRules.forEach((r, idx) => {
-        const opt = document.createElement('option');
-        opt.value = idx.toString();
-        const cleanTopic = getRuleCleanTopic(r, isUr);
-        const opStr = r.operator ? `${r.operator} • ` : '';
-        if (isUr) {
-          opt.textContent = `\u200Fقاعدہ ${idx + 1} • ${opStr}${cleanTopic}`;
-        } else {
-          opt.textContent = `Rule ${idx + 1}: ${opStr}${cleanTopic}`;
-        }
-        ruleSelect.appendChild(opt);
-      });
-
-      if (rulesDisplayMode === 'all') {
-        ruleSelect.value = 'ALL';
-      } else {
-        if (activeRuleIndex >= unitRules.length) activeRuleIndex = 0;
-        ruleSelect.value = activeRuleIndex.toString();
-      }
-    }
-
-    // 2. Populate Custom Apple Dropdown Menu Popover
-    if (customRuleMenu) {
-      customRuleMenu.innerHTML = '';
-      const checkSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
-
-      // "All Rules (Overview)" Option
-      const allDiv = document.createElement('div');
-      allDiv.className = `custom-dropdown-opt ${rulesDisplayMode === 'all' ? 'active' : ''}`;
-      allDiv.setAttribute('role', 'option');
-      allDiv.setAttribute('data-value', 'ALL');
-      allDiv.setAttribute('tabindex', '0');
-      allDiv.setAttribute('aria-selected', rulesDisplayMode === 'all' ? 'true' : 'false');
-      allDiv.innerHTML = `
-        <div class="custom-opt-lead">
-          <span class="custom-opt-badge badge-all">${isUr ? 'خلاصہ' : 'All'}</span>
-          <span class="custom-opt-title">${isUr ? `خلاصہ یونٹ ${activeRuleUnit}` : `Unit ${activeRuleUnit} Overview`}</span>
-        </div>
-        <span class="custom-opt-check" aria-hidden="true">${checkSvg}</span>
-      `;
-      allDiv.addEventListener('click', () => {
-        rulesDisplayMode = 'all';
-        if (ruleSelect) ruleSelect.value = 'ALL';
-        closeCustomDropdown();
-        scrollToTopIfScrolled();
-        renderRules();
-      });
-      customRuleMenu.appendChild(allDiv);
-
-      // Rule Items
-      unitRules.forEach((r, idx) => {
-        const isSelected = rulesDisplayMode === 'island' && activeRuleIndex === idx;
-        const optDiv = document.createElement('div');
-        optDiv.className = `custom-dropdown-opt ${isSelected ? 'active' : ''}`;
-        optDiv.setAttribute('role', 'option');
-        optDiv.setAttribute('data-value', idx.toString());
-        optDiv.setAttribute('tabindex', '0');
-        optDiv.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-
-        const opText = r.operator ? `<span class="custom-opt-operator font-ar" dir="rtl">${r.operator}</span>` : '';
-        const cleanTopic = getRuleCleanTopic(r, isUr);
-        const badgeText = isUr ? `قاعدہ ${idx + 1}` : `Rule ${idx + 1}`;
-
-        optDiv.innerHTML = `
-          <div class="custom-opt-lead">
-            <span class="custom-opt-badge">${badgeText}</span>
-            ${opText}
-            <span class="custom-opt-title">${cleanTopic}</span>
-          </div>
-          <span class="custom-opt-check" aria-hidden="true">${checkSvg}</span>
-        `;
-        optDiv.addEventListener('click', () => {
-          rulesDisplayMode = 'island';
-          activeRuleIndex = idx;
-          if (ruleSelect) ruleSelect.value = idx.toString();
-          closeCustomDropdown();
-          scrollToTopIfScrolled();
-          renderRules();
-        });
-        customRuleMenu.appendChild(optDiv);
-      });
-    }
-
-    syncCustomTriggerUI(unitRules);
-  }
-
-  function syncCustomTriggerUI(unitRules) {
-    if (!customRuleTrigger) return;
-    if (!unitRules) unitRules = getRulesForCurrentUnit();
-    const isUr = true;
-
-    if (customRuleSelectWrapper) {
-      customRuleSelectWrapper.setAttribute('dir', isUr ? 'rtl' : 'ltr');
-    }
-
+    if (unitRules.length === 0) return;
     if (rulesDisplayMode === 'all') {
-      if (customRuleTriggerBadge) {
-        customRuleTriggerBadge.textContent = isUr ? 'خلاصہ' : 'Overview';
+      if (delta > 0) {
+        rulesDisplayMode = 'island';
+        activeRuleIndex = 0;
+        renderRules();
+        scrollToTopIfScrolled();
       }
-      if (customRuleTriggerTitle) {
-        customRuleTriggerTitle.textContent = isUr ? 
-          `خلاصہ یونٹ ${activeRuleUnit}` : 
-          `Unit ${activeRuleUnit} Overview`;
-      }
-    } else {
-      if (activeRuleIndex < 0) activeRuleIndex = 0;
-      if (activeRuleIndex >= unitRules.length) activeRuleIndex = unitRules.length - 1;
-      const curR = unitRules[activeRuleIndex];
-      const cleanTopic = getRuleCleanTopic(curR, isUr);
-
-      if (customRuleTriggerBadge) {
-        customRuleTriggerBadge.textContent = isUr ? `قاعدہ ${activeRuleIndex + 1}` : `Rule ${activeRuleIndex + 1}`;
-      }
-      if (customRuleTriggerTitle) {
-        const opStr = curR && curR.operator ? `${curR.operator} · ` : '';
-        customRuleTriggerTitle.textContent = `${opStr}${cleanTopic}`;
-      }
+      return;
     }
-
-    // Sync active classes inside custom dropdown menu
-    if (customRuleMenu) {
-      const allOpts = customRuleMenu.querySelectorAll('.custom-dropdown-opt');
-      allOpts.forEach(opt => {
-        const val = opt.getAttribute('data-value');
-        const isActive = (rulesDisplayMode === 'all' && val === 'ALL') ||
-                         (rulesDisplayMode === 'island' && val === activeRuleIndex.toString());
-        opt.classList.toggle('active', isActive);
-        opt.setAttribute('aria-selected', isActive ? 'true' : 'false');
-      });
-    }
-  }
-
-  function toggleCustomDropdown() {
-    if (!customRuleSelectWrapper) return;
-    const isOpen = customRuleSelectWrapper.classList.contains('open');
-    if (isOpen) {
-      closeCustomDropdown();
-    } else {
-      openCustomDropdown();
-    }
-  }
-
-  function openCustomDropdown() {
-    if (!customRuleSelectWrapper) return;
-    customRuleSelectWrapper.classList.add('open');
-    if (customRuleTrigger) {
-      customRuleTrigger.setAttribute('aria-expanded', 'true');
-    }
-    // Scroll active item into view inside menu
-    if (customRuleMenu) {
-      const activeItem = customRuleMenu.querySelector('.custom-dropdown-opt.active');
-      if (activeItem) {
-        activeItem.scrollIntoView({ block: 'nearest' });
-      }
-    }
-  }
-
-  function closeCustomDropdown() {
-    if (!customRuleSelectWrapper) return;
-    customRuleSelectWrapper.classList.remove('open');
-    if (customRuleTrigger) {
-      customRuleTrigger.setAttribute('aria-expanded', 'false');
+    const nextIdx = activeRuleIndex + delta;
+    if (nextIdx >= 0 && nextIdx < unitRules.length) {
+      activeRuleIndex = nextIdx;
+      renderRules();
+      scrollToTopIfScrolled();
+    } else if (nextIdx < 0) {
+      rulesDisplayMode = 'all';
+      renderRules();
+      scrollToTopIfScrolled();
     }
   }
 
   function initRuleFilters() {
-    // 1-Click Segmented Unit Switcher Bar (Scoped to Rules view)
+    loadRuleLastPos();
+
     const unitPills = ruleUnitBar ? ruleUnitBar.querySelectorAll('.rule-unit-pill') : [];
     unitPills.forEach(pill => {
       pill.addEventListener('click', () => {
@@ -883,102 +842,92 @@
           activeRuleUnit = targetUnit;
           activeRuleIndex = 0;
           rulesDisplayMode = 'all';
-          if (ruleUnitSelect) ruleUnitSelect.value = activeRuleUnit;
-          populateRuleSelect();
           scrollToTopIfScrolled();
           renderRules();
         }
       });
     });
 
-    // Custom Dropdown Trigger Click
-    if (customRuleTrigger) {
-      customRuleTrigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleCustomDropdown();
-      });
-    }
+    if (ruleDialBar) attachDialSwipe(ruleDialBar);
+    if (rulePrevDialBtn) rulePrevDialBtn.addEventListener('click', () => stepRuleIndex(-1));
+    if (ruleNextDialBtn) ruleNextDialBtn.addEventListener('click', () => stepRuleIndex(1));
+    if (rulePrevStepBtn) rulePrevStepBtn.addEventListener('click', () => stepRuleIndex(-1));
+    if (ruleNextStepBtn) ruleNextStepBtn.addEventListener('click', () => stepRuleIndex(1));
+  }
 
-    // Dismiss on click outside
-    document.addEventListener('click', (e) => {
-      if (customRuleSelectWrapper && !customRuleSelectWrapper.contains(e.target)) {
-        closeCustomDropdown();
+  function renderRuleDial(totalRules) {
+    if (!ruleDialRow || !ruleDialBar) return;
+    if (totalRules === 0) {
+      ruleDialRow.style.display = 'none';
+      return;
+    }
+    ruleDialRow.style.display = '';
+    ruleDialBar.innerHTML = '';
+
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = `sol-dial-pill rule-dial-all ${rulesDisplayMode === 'all' ? 'active' : ''}`;
+    allBtn.setAttribute('role', 'tab');
+    allBtn.setAttribute('aria-selected', rulesDisplayMode === 'all' ? 'true' : 'false');
+    allBtn.textContent = 'تمام';
+    allBtn.addEventListener('click', () => {
+      if (rulesDisplayMode !== 'all') {
+        rulesDisplayMode = 'all';
+        scrollToTopIfScrolled();
+        renderRules();
       }
     });
+    ruleDialBar.appendChild(allBtn);
 
-    // Keyboard support for custom dropdown
-    if (customRuleSelectWrapper) {
-      customRuleSelectWrapper.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          closeCustomDropdown();
-          if (customRuleTrigger) customRuleTrigger.focus();
-        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (!customRuleSelectWrapper.classList.contains('open')) {
-            openCustomDropdown();
-            return;
-          }
-          const opts = Array.from(customRuleMenu.querySelectorAll('.custom-dropdown-opt'));
-          if (opts.length === 0) return;
-          const focusedIdx = opts.findIndex(opt => opt === document.activeElement);
-          let nextIdx = 0;
-          if (focusedIdx === -1) {
-            nextIdx = 0;
-          } else if (e.key === 'ArrowDown') {
-            nextIdx = focusedIdx < opts.length - 1 ? focusedIdx + 1 : 0;
-          } else {
-            nextIdx = focusedIdx > 0 ? focusedIdx - 1 : opts.length - 1;
-          }
-          opts[nextIdx].focus();
-        } else if (e.key === 'Enter') {
-          if (document.activeElement && document.activeElement.classList.contains('custom-dropdown-opt')) {
-            e.preventDefault();
-            document.activeElement.click();
-          }
-        }
-      });
-    }
-
-    if (ruleUnitSelect) {
-      ruleUnitSelect.value = activeRuleUnit;
-      ruleUnitSelect.addEventListener('change', () => {
-        activeRuleUnit = ruleUnitSelect.value;
-        activeRuleIndex = 0;
-        rulesDisplayMode = 'all';
-        populateRuleSelect();
+    for (let i = 0; i < totalRules; i++) {
+      const isSelected = rulesDisplayMode === 'island' && activeRuleIndex === i;
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = `sol-dial-pill ${isSelected ? 'active' : ''}`;
+      pill.setAttribute('role', 'tab');
+      pill.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      pill.textContent = String(i + 1);
+      pill.addEventListener('click', () => {
+        rulesDisplayMode = 'island';
+        activeRuleIndex = i;
         scrollToTopIfScrolled();
         renderRules();
       });
+      ruleDialBar.appendChild(pill);
     }
 
-    if (ruleSelect) {
-      ruleSelect.addEventListener('change', () => {
-        const val = ruleSelect.value;
-        if (val === 'ALL') {
-          rulesDisplayMode = 'all';
-        } else {
-          rulesDisplayMode = 'island';
-          activeRuleIndex = parseInt(val, 10);
-        }
-        scrollToTopIfScrolled();
-        renderRules();
-      });
+    const activePill = ruleDialBar.querySelector('.sol-dial-pill.active');
+    if (activePill) {
+      activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
+    if (rulePrevDialBtn) rulePrevDialBtn.disabled = rulesDisplayMode === 'all';
+    if (ruleNextDialBtn) ruleNextDialBtn.disabled = rulesDisplayMode === 'island' && activeRuleIndex >= totalRules - 1;
+  }
 
-    populateRuleSelect();
+  function formatRuleProse(raw) {
+    return wrapArabicRuns(escapeHTML(raw || ''));
   }
 
   function renderRules() {
     if (!rulesList) return;
-    const isUr = true;
     const unitRules = getRulesForCurrentUnit();
     const totalRules = unitRules.length;
 
+    if (ruleUnitBar) {
+      ruleUnitBar.querySelectorAll('.rule-unit-pill').forEach(pill => {
+        const u = pill.getAttribute('data-unit');
+        pill.textContent = `یونٹ ${u}`;
+        pill.classList.toggle('active', u === activeRuleUnit.toString());
+      });
+    }
+
     if (totalRules === 0) {
+      renderRuleDial(0);
+      if (ruleStepper) ruleStepper.style.display = 'none';
       rulesList.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-state-text">No rules available for Unit ${activeRuleUnit}</div>
-        </div>
+        <article class="doc-sheet rules-sheet doc-rtl" dir="rtl" lang="ur">
+          <div class="trans-lesson-empty">اس یونٹ کے قواعد دستیاب نہیں۔</div>
+        </article>
       `;
       return;
     }
@@ -986,58 +935,29 @@
     if (activeRuleIndex < 0) activeRuleIndex = 0;
     if (activeRuleIndex >= totalRules) activeRuleIndex = totalRules - 1;
 
-    // Synchronize top dropdown, custom select trigger, and unit pills
-    if (ruleSelect) {
-      ruleSelect.value = rulesDisplayMode === 'all' ? 'ALL' : activeRuleIndex.toString();
-    }
-    syncCustomTriggerUI(unitRules);
-    document.querySelectorAll('.rule-unit-pill').forEach(pill => {
-      pill.classList.toggle('active', pill.getAttribute('data-unit') === activeRuleUnit.toString());
-    });
+    saveRuleLastPos();
+    renderRuleDial(totalRules);
 
-    const unitTitle = isUr ? 
-      (unitRules[0].unitTitleUr || `یونٹ ${activeRuleUnit}`) : 
-      (unitRules[0].unitTitleEn || `Unit ${activeRuleUnit}`);
+    const unitTitle = unitRules[0].unitTitleUr || `یونٹ ${activeRuleUnit}`;
 
-    // Build Single Rule Section (Island Stepper)
-    function buildRuleSection(r, idx, isSingleView) {
+    function buildRuleSection(r, idx) {
       const secNum = idx + 1;
-      const titleBadge = isUr ? r.titleUr : r.titleEn;
-      const effectBadge = isUr ? (r.caseEffectUr || '') : (r.caseEffectEn || '');
-      const formulaLabel = isUr ? 'کلیہ:' : 'Formula:';
-      const meaningText = isUr ? (r.primaryMeaningUr || '') : (r.primaryMeaningEn || '');
-      const expText = isUr ? (r.explanationUr || '') : (r.explanationEn || '');
-      const ruleNumBadge = isUr ? `\u200Fقاعدہ ${secNum}` : `Rule ${secNum}`;
+      const titleBadge = r.titleUr || '';
+      const effectBadge = r.caseEffectUr || '';
+      const meaningText = r.primaryMeaningUr || '';
+      const expText = r.explanationUr || '';
       const opText = r.operator || '';
-      const opTrText = r.operatorTr ? `(${r.operatorTr})` : '';
 
-      // Direct 1-Click Back to Overview Header for Island View
-      let topNavHtml = '';
-      if (isSingleView) {
-        const backBtnText = isUr ? `← تمام قواعد یونٹ ${activeRuleUnit}` : `← All Unit ${activeRuleUnit} Rules`;
-        const counterPill = isUr ? `\u200Fقاعدہ ${secNum} از ${totalRules}` : `Rule ${secNum} of ${totalRules}`;
-        topNavHtml = `
-          <div class="rule-island-top-nav">
-            <button id="ruleBackToOverviewBtn" class="rule-back-btn" title="${isUr ? 'تمام قواعد کی فہرست پر واپس جائیں' : 'Back to Unit Rules Overview'}">
-              ${backBtnText}
-            </button>
-            <span class="rule-island-counter-pill">${counterPill}</span>
-          </div>
-        `;
-      }
-
-      // Sub-rules block
       let subRulesHtml = '';
       if (r.subRules && r.subRules.length > 0) {
-        const subTitle = isUr ? 'اہم نکات:' : 'Key Notes:';
         subRulesHtml = `
           <div class="doc-subrules-block">
-            <span class="doc-subrules-label">${subTitle}</span>
+            <span class="doc-subrules-label">اہم نکات:</span>
             <ul class="doc-subrules-list">
               ${r.subRules.map(sr => `
                 <li class="doc-subrule-item">
-                  <strong class="doc-subrule-title">${isUr ? sr.titleUr : sr.titleEn}:</strong>
-                  <span class="doc-subrule-text">${isUr ? sr.textUr : sr.textEn}</span>
+                  <span class="doc-subrule-title">${formatRuleProse(sr.titleUr)}:</span>
+                  <span class="doc-subrule-text">${formatRuleProse(sr.textUr)}</span>
                 </li>
               `).join('')}
             </ul>
@@ -1045,19 +965,16 @@
         `;
       }
 
-      // Quranic Examples block
       let examplesHtml = '';
       if (r.examples && r.examples.length > 0) {
-        const exTitle = isUr ? 'قرآنی امثلہ:' : 'Quranic Examples:';
         examplesHtml = `
           <div class="doc-examples-block">
-            <span class="doc-examples-label">${exTitle}</span>
+            <span class="doc-examples-label">قرآنی امثلہ:</span>
             <div class="doc-examples-flow">
               ${r.examples.map(ex => `
                 <div class="doc-example-row">
-                  <span class="doc-ex-ar font-ar" dir="rtl" lang="ar">${ex.ar}</span>
-                  <span class="doc-ex-sep">—</span>
-                  <span class="doc-ex-note">${isUr ? ex.ur : ex.en}</span>
+                  <span class="doc-ex-ar font-ar" dir="rtl" lang="ar">${escapeHTML(ex.ar)}</span>
+                  <span class="doc-ex-note">${formatRuleProse(ex.ur)}</span>
                 </div>
               `).join('')}
             </div>
@@ -1065,113 +982,74 @@
         `;
       }
 
-      // Island Footer with Previous / Next Stepper
-      let footerHtml = '';
-      if (isSingleView) {
-        const prevDisabled = idx === 0 ? 'disabled' : '';
-        const nextDisabled = idx === totalRules - 1 ? 'disabled' : '';
-        const prevText = isUr ? 'پچھلا قاعدہ →' : '← Previous Rule';
-        const nextText = isUr ? '← اگلا قاعدہ' : 'Next Rule →';
-        const counterText = isUr ? `\u200Fقاعدہ ${secNum} از ${totalRules}` : `Rule ${secNum} of ${totalRules}`;
-
-        footerHtml = `
-          <footer class="rule-island-footer">
-            <button id="rulePrevBtn" class="rule-nav-action-btn btn-nav-prev" ${prevDisabled} title="${isUr ? 'پچھلا قاعدہ' : 'Previous Rule'}">
-              ${prevText}
-            </button>
-            <span class="rule-counter-badge">${counterText}</span>
-            <button id="ruleNextBtn" class="rule-nav-action-btn btn-nav-next" ${nextDisabled} title="${isUr ? 'اگلا قاعدہ' : 'Next Rule'}">
-              ${nextText}
-            </button>
-          </footer>
-        `;
-      }
-
       return `
         <section class="doc-section rule-card-island" id="rule-sec-${secNum}">
-          ${topNavHtml}
           <header class="doc-section-header">
             <div class="doc-sec-title-wrap">
-              <span class="rule-island-num-badge">${ruleNumBadge}</span>
-              <span class="doc-rule-operator font-ar" dir="rtl" lang="ar">${opText}</span>
-              <span class="doc-rule-op-tr" dir="ltr">${opTrText}</span>
-              <h2 class="doc-rule-title-text">${titleBadge}</h2>
+              <span class="doc-rule-operator font-ar" dir="rtl" lang="ar">${escapeHTML(opText)}</span>
+              <h2 class="doc-rule-title-text">${formatRuleProse(titleBadge)}</h2>
             </div>
           </header>
 
           <div class="doc-section-body">
             <div class="doc-formula-banner">
-              <span class="doc-formula-label"><strong>${formulaLabel}</strong></span>
-              <span class="doc-formula-code font-ar" dir="rtl" lang="ar">${r.formula || ''}</span>
+              <span class="doc-formula-label">کلیہ:</span>
+              <span class="doc-formula-code font-ar" dir="rtl" lang="ar">${escapeHTML(r.formula || '')}</span>
             </div>
 
             <div class="doc-rule-meta-prose">
-              <div class="doc-meta-line"><strong>${isUr ? 'اعرابی اثر:' : 'I\'rab Effect:'}</strong> <span class="doc-effect-val">${effectBadge}</span></div>
-              <div class="doc-meta-line"><strong>${isUr ? 'مفہوم:' : 'Meaning:'}</strong> <span>${meaningText}</span></div>
+              <div class="doc-meta-line"><span class="rule-meta-key">اعرابی اثر:</span> <span class="doc-effect-val">${formatRuleProse(effectBadge)}</span></div>
+              <div class="doc-meta-line"><span class="rule-meta-key">مفہوم:</span> <span>${formatRuleProse(meaningText)}</span></div>
             </div>
 
-            <div class="doc-explanation-prose">
-              ${expText}
-            </div>
+            <div class="doc-explanation-prose">${formatRuleProse(expText)}</div>
 
             ${subRulesHtml}
             ${examplesHtml}
-            ${footerHtml}
           </div>
         </section>
       `;
     }
 
-    // Build Brief Overview Card (Grid mode)
     function buildRuleOverviewCard(r, idx) {
-      const secNum = idx + 1;
-      const title = isUr ? r.titleUr : r.titleEn;
-      const effect = isUr ? (r.caseEffectUr || '') : (r.caseEffectEn || '');
-      const meaning = isUr ? (r.primaryMeaningUr || '') : (r.primaryMeaningEn || '');
-      const effectLabel = isUr ? 'اعرابی اثر:' : 'I\'rab Effect:';
-      const meaningLabel = isUr ? 'مفہوم:' : 'Meaning:';
-      const viewRuleBtnText = isUr ? 'تفصیل ←' : 'Details →';
+      const title = r.titleUr || '';
+      const effect = r.caseEffectUr || '';
+      const meaning = r.primaryMeaningUr || '';
       const opText = r.operator || '';
-      const opTrText = r.operatorTr ? `(${r.operatorTr})` : '';
       const primaryExample = r.examples && r.examples.length > 0 ? r.examples[0] : null;
 
       let exampleHtml = '';
       if (primaryExample) {
         exampleHtml = `
           <div class="overview-ex-row">
-            <span class="overview-ex-ar font-ar" dir="rtl">${primaryExample.ar}</span>
-            <span class="overview-ex-sep">—</span>
-            <span class="overview-ex-note">${isUr ? primaryExample.ur : primaryExample.en}</span>
+            <span class="overview-ex-ar font-ar" dir="rtl" lang="ar">${escapeHTML(primaryExample.ar)}</span>
+            <span class="overview-ex-note">${formatRuleProse(primaryExample.ur)}</span>
           </div>
         `;
       }
 
       return `
-        <article class="rule-overview-card" data-rule-idx="${idx}" title="${isUr ? 'اس قاعدے کی مکمل تفصیل دیکھیں' : 'View full rule details'}">
+        <article class="rule-overview-card" data-rule-idx="${idx}" title="اس قاعدے کی مکمل تفصیل دیکھیں">
           <header class="rule-overview-header">
             <div class="rule-overview-title-group">
-              <span class="rule-overview-idx">${secNum}</span>
-              <span class="rule-overview-op font-ar" dir="rtl">${opText}</span>
-              <span class="rule-overview-tr" dir="ltr">${opTrText}</span>
-              <h3 class="rule-overview-title">${title}</h3>
+              <span class="rule-overview-op font-ar" dir="rtl" lang="ar">${escapeHTML(opText)}</span>
+              <h3 class="rule-overview-title">${formatRuleProse(title)}</h3>
             </div>
-            <button class="rule-overview-jump-btn" data-rule-idx="${idx}">
-              ${viewRuleBtnText}
-            </button>
+            <span class="rule-overview-jump-btn">تفصیل ←</span>
           </header>
 
-          <div class="rule-overview-formula font-ar" dir="rtl">
-            ${r.formula || ''}
+          <div class="rule-overview-formula font-ar" dir="rtl" lang="ar">
+            ${escapeHTML(r.formula || '')}
           </div>
 
           <div class="rule-overview-meta-row">
             <div class="rule-overview-meta-item">
-              <span class="meta-label"><strong>${effectLabel}</strong></span>
-              <span class="meta-val">${effect}</span>
+              <span class="meta-label">اعرابی اثر:</span>
+              <span class="meta-val">${formatRuleProse(effect)}</span>
             </div>
             <div class="rule-overview-meta-item">
-              <span class="meta-label"><strong>${meaningLabel}</strong></span>
-              <span class="meta-val">${meaning}</span>
+              <span class="meta-label">مفہوم:</span>
+              <span class="meta-val">${formatRuleProse(meaning)}</span>
             </div>
           </div>
 
@@ -1182,12 +1060,9 @@
 
     let contentHtml = '';
     if (rulesDisplayMode === 'island') {
-      contentHtml = buildRuleSection(unitRules[activeRuleIndex], activeRuleIndex, true);
+      contentHtml = buildRuleSection(unitRules[activeRuleIndex], activeRuleIndex);
     } else {
       contentHtml = `
-        <div class="rules-overview-lead">
-          <span class="rules-overview-badge">${isUr ? `${totalRules} قواعد کا خلاصہ` : `${totalRules} Rules Overview`}</span>
-        </div>
         <div class="rules-overview-grid">
           ${unitRules.map((r, idx) => buildRuleOverviewCard(r, idx)).join('')}
         </div>
@@ -1195,9 +1070,10 @@
     }
 
     rulesList.innerHTML = `
-      <article class="doc-sheet ${isUr ? 'doc-rtl' : 'doc-ltr'}" dir="${isUr ? 'rtl' : 'ltr'}">
+      <article class="doc-sheet rules-sheet doc-rtl" dir="rtl" lang="ur">
         <header class="doc-header simple-doc-header">
-          <h1 class="doc-title">${unitTitle}</h1>
+          <h1 class="doc-title">${formatRuleProse(unitTitle)}</h1>
+          <span class="tajweed-count-label">${totalRules} قواعد</span>
         </header>
         <div class="doc-content-flow">
           ${contentHtml}
@@ -1205,58 +1081,23 @@
       </article>
     `;
 
-    attachRuleNavListeners(unitRules);
-  }
-
-  function attachRuleNavListeners(unitRules) {
-    if (!rulesList) return;
-
-    // Island view Back to Overview button
-    const backBtn = document.getElementById('ruleBackToOverviewBtn');
-    if (backBtn) {
-      backBtn.addEventListener('click', () => {
-        rulesDisplayMode = 'all';
-        if (ruleSelect) ruleSelect.value = 'ALL';
-        renderRules();
-        scrollToTopIfScrolled();
-      });
+    if (ruleStepper) {
+      if (rulesDisplayMode === 'island') {
+        ruleStepper.style.display = 'flex';
+        if (rulePrevStepBtn) rulePrevStepBtn.disabled = false;
+        if (ruleNextStepBtn) ruleNextStepBtn.disabled = activeRuleIndex >= totalRules - 1;
+        if (ruleStepperInfo) ruleStepperInfo.textContent = `قاعدہ ${activeRuleIndex + 1} از ${totalRules}`;
+      } else {
+        ruleStepper.style.display = 'none';
+      }
     }
 
-    // Island view Next & Prev buttons
-    const prevBtn = document.getElementById('rulePrevBtn');
-    const nextBtn = document.getElementById('ruleNextBtn');
-    if (prevBtn) {
-      prevBtn.addEventListener('click', () => {
-        if (activeRuleIndex > 0) {
-          activeRuleIndex--;
-          rulesDisplayMode = 'island';
-          if (ruleSelect) ruleSelect.value = activeRuleIndex.toString();
-          renderRules();
-          scrollToTopIfScrolled();
-        }
-      });
-    }
-    if (nextBtn) {
-      nextBtn.addEventListener('click', () => {
-        if (activeRuleIndex < unitRules.length - 1) {
-          activeRuleIndex++;
-          rulesDisplayMode = 'island';
-          if (ruleSelect) ruleSelect.value = activeRuleIndex.toString();
-          renderRules();
-          scrollToTopIfScrolled();
-        }
-      });
-    }
-
-    // Overview cards jump buttons
-    const overviewCards = rulesList.querySelectorAll('.rule-overview-card');
-    overviewCards.forEach(card => {
+    rulesList.querySelectorAll('.rule-overview-card').forEach(card => {
       card.addEventListener('click', () => {
         const targetIdx = parseInt(card.getAttribute('data-rule-idx'), 10);
         if (!isNaN(targetIdx)) {
           activeRuleIndex = targetIdx;
           rulesDisplayMode = 'island';
-          if (ruleSelect) ruleSelect.value = activeRuleIndex.toString();
           renderRules();
           scrollToTopIfScrolled();
         }
@@ -1459,13 +1300,16 @@
   // -------------------------------------------------------------
   function getAyahUnitLessons(unitStr) {
     const uNum = parseInt(unitStr, 10);
+    if (uNum === 4) {
+      return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+    }
     if (solutionsManifest && Array.isArray(solutionsManifest.units)) {
       const uObj = solutionsManifest.units.find(u => u.unit === uNum);
       if (uObj && Array.isArray(uObj.lessons) && uObj.lessons.length > 0) {
         return uObj.lessons.map(l => l.lesson).sort((a, b) => a - b);
       }
     }
-    const unitItems = translationsCollection.filter(t => t.unit.toString() === unitStr);
+    const unitItems = translationsByUnit[uNum] || [];
     return [...new Set(unitItems.map(t => t.lesson))].sort((a, b) => a - b);
   }
 
@@ -1481,8 +1325,30 @@
     }
   }
 
+  function saveAyahLastPos() {
+    try {
+      localStorage.setItem('lexicon_ayah_pos', JSON.stringify({
+        unit: activeAyahUnit,
+        lesson: activeAyahLesson
+      }));
+    } catch (e) {}
+  }
+
+  function loadAyahLastPos() {
+    try {
+      const raw = localStorage.getItem('lexicon_ayah_pos');
+      if (!raw) return;
+      const pos = JSON.parse(raw);
+      if (pos && pos.unit && ['1', '2', '3', '4', '5'].includes(pos.unit.toString())) {
+        activeAyahUnit = pos.unit.toString();
+        if (pos.lesson) activeAyahLesson = pos.lesson.toString();
+      }
+    } catch (e) {}
+  }
+
   function initAyahFilters() {
     if (!ayahUnitBar) return;
+    loadAyahLastPos();
 
     const unitPills = ayahUnitBar.querySelectorAll('.rule-unit-pill');
     unitPills.forEach(pill => {
@@ -1537,6 +1403,120 @@
     if (ayahNextLessonBtn) ayahNextLessonBtn.addEventListener('click', () => stepAyahLesson(1));
     if (ayahPrevStepBtn) ayahPrevStepBtn.addEventListener('click', () => stepAyahLesson(-1));
     if (ayahNextStepBtn) ayahNextStepBtn.addEventListener('click', () => stepAyahLesson(1));
+
+    if (ayahPageSelect) {
+      ayahPageSelect.addEventListener('change', () => {
+        const val = ayahPageSelect.value;
+        if (!val) return;
+        const parts = val.split(':');
+        if (parts.length !== 2) return;
+        activeAyahLesson = parts[0];
+        ayahPageSelect.value = '';
+        renderAyahs(parts[1]);
+      });
+    }
+
+    if (ayahQuizToggleBtn) {
+      const eyeSvg = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+      const eyeOffSvg = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+      ayahQuizToggleBtn.addEventListener('click', () => {
+        ayahQuizMode = !ayahQuizMode;
+        if (viewAyahs) viewAyahs.classList.toggle('trans-quiz-active', ayahQuizMode);
+        ayahQuizToggleBtn.classList.toggle('active', ayahQuizMode);
+        ayahQuizToggleBtn.setAttribute('aria-pressed', ayahQuizMode ? 'true' : 'false');
+        if (ayahQuizToggleLabel) {
+          ayahQuizToggleLabel.textContent = ayahQuizMode ? 'تراجم دکھائیں' : 'تراجم چھپائیں';
+        }
+        const iconEl = ayahQuizToggleBtn.querySelector('.sol-quiz-icon');
+        if (iconEl) iconEl.innerHTML = ayahQuizMode ? eyeSvg : eyeOffSvg;
+        if (!ayahQuizMode && ayahsList) {
+          ayahsList.querySelectorAll('.ayah-urdu-text.revealed, .chunk-meaning-ur.revealed').forEach(el => el.classList.remove('revealed'));
+        }
+        updateAyahQuizBanner();
+      });
+    }
+
+    if (ayahsList) {
+      ayahsList.addEventListener('click', (e) => {
+        const fbTrigger = e.target.closest('[data-open-feedback]');
+        if (fbTrigger && openFeedbackBtn) {
+          openFeedbackBtn.click();
+          return;
+        }
+        if (!ayahQuizMode) return;
+        const resetBtn = e.target.closest('.sol-quiz-reset-btn');
+        if (resetBtn) {
+          ayahsList.querySelectorAll('.ayah-urdu-text.revealed, .chunk-meaning-ur.revealed').forEach(el => el.classList.remove('revealed'));
+          updateAyahQuizBanner();
+          return;
+        }
+        const tile = e.target.closest('.ayah-chunk-tile');
+        if (tile) {
+          const gloss = tile.querySelector('.chunk-meaning-ur');
+          if (gloss) {
+            gloss.classList.toggle('revealed');
+            updateAyahQuizBanner();
+          }
+          return;
+        }
+        const fullUrdu = e.target.closest('.ayah-urdu-text');
+        if (fullUrdu) {
+          fullUrdu.classList.toggle('revealed');
+          updateAyahQuizBanner();
+        }
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (activeTab !== 'ayahs') return;
+      if (feedbackModal && feedbackModal.classList.contains('is-open')) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') return;
+      if (e.code === 'Space' && ayahQuizToggleBtn) {
+        e.preventDefault();
+        ayahQuizToggleBtn.click();
+      }
+    });
+  }
+
+  function populateAyahPageSelect(unitItems) {
+    if (!ayahPageSelect) return;
+    const seen = new Set();
+    const entries = [];
+    (unitItems || []).forEach(item => {
+      if (!item.bookPage || !item.lesson) return;
+      const key = `${item.lesson}:${item.bookPage}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        entries.push({ lesson: item.lesson, bookPage: item.bookPage, key });
+      }
+    });
+    entries.sort((a, b) => (a.bookPage - b.bookPage) || (a.lesson - b.lesson));
+    const optsHtml = ['<option value="">صفحہ پر جائیں</option>']
+      .concat(entries.map(e => `<option value="${e.key}">صفحہ ${e.bookPage} · سبق ${e.lesson}</option>`))
+      .join('');
+    ayahPageSelect.innerHTML = optsHtml;
+    ayahPageSelect.disabled = entries.length === 0;
+  }
+
+  function updateAyahQuizBanner() {
+    const folioQuiz = ayahsList ? ayahsList.querySelector('#ayahFolioQuiz') : null;
+    if (!folioQuiz) return;
+    if (!ayahQuizMode) {
+      folioQuiz.style.display = 'none';
+      folioQuiz.innerHTML = '';
+      return;
+    }
+    const allFull = ayahsList.querySelectorAll('.trans-item .ayah-urdu-text');
+    if (allFull.length === 0) {
+      folioQuiz.style.display = 'none';
+      folioQuiz.innerHTML = '';
+      return;
+    }
+    const revealedFull = ayahsList.querySelectorAll('.trans-item .ayah-urdu-text.revealed').length;
+    const revealedChunks = ayahsList.querySelectorAll('.trans-item .chunk-meaning-ur.revealed').length;
+    folioQuiz.style.display = 'inline-flex';
+    folioQuiz.innerHTML = `<span class="sol-quiz-hint">تراجم پوشیدہ ہیں</span><span class="sol-quiz-dot" aria-hidden="true">·</span><span class="sol-quiz-count">${revealedFull} / ${allFull.length}</span>${(revealedFull > 0 || revealedChunks > 0) ? '<button type="button" class="sol-quiz-reset-btn">سب چھپائیں</button>' : ''}`;
   }
 
   function renderAyahDial(lessons, populatedSet) {
@@ -1556,7 +1536,7 @@
       pill.className = `sol-dial-pill ${isSelected ? 'active' : ''}${isEmpty ? ' is-empty' : ''}`;
       pill.setAttribute('role', 'tab');
       pill.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-      if (isEmpty) pill.setAttribute('title', 'اس سبق میں تراجم کی مشق نہیں');
+      if (isEmpty) pill.setAttribute('title', 'اس سبق سے کوئی ترجمہ شامل نہیں');
       pill.textContent = String(lNum);
       pill.addEventListener('click', () => {
         if (activeAyahLesson !== lNum.toString()) {
@@ -1569,14 +1549,16 @@
     });
     const activePill = ayahLessonBar.querySelector('.sol-dial-pill.active');
     if (activePill) {
-      activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      requestAnimationFrame(() => {
+        activePill.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+      });
     }
     const idx = lessons.indexOf(activeNum);
     if (ayahPrevLessonBtn) ayahPrevLessonBtn.disabled = idx <= 0;
     if (ayahNextLessonBtn) ayahNextLessonBtn.disabled = idx < 0 || idx >= lessons.length - 1;
   }
 
-  function renderAyahs() {
+  function renderAyahs(scrollToPage) {
     if (!ayahsList) return;
 
     if (ayahUnitBar) {
@@ -1584,7 +1566,42 @@
       unitPills.forEach(p => p.classList.toggle('active', p.getAttribute('data-unit') === activeAyahUnit));
     }
 
-    const unitItems = translationsCollection.filter(t => t.unit.toString() === activeAyahUnit);
+    const uNum = parseInt(activeAyahUnit, 10);
+    saveAyahLastPos();
+
+    if (!Array.isArray(translationsByUnit[uNum])) {
+      if (ayahPageSelect) ayahPageSelect.disabled = true;
+      const allLessonsPending = getAyahUnitLessons(activeAyahUnit);
+      if (allLessonsPending.length > 0 && !allLessonsPending.includes(parseInt(activeAyahLesson, 10))) {
+        activeAyahLesson = allLessonsPending[0].toString();
+      }
+      renderAyahDial(allLessonsPending, null);
+      if (ayahStepper) ayahStepper.style.display = 'none';
+      ayahsList.innerHTML = `
+        <article class="doc-sheet trans-sheet doc-rtl" dir="rtl" lang="ur">
+          <div class="trans-loading-state">یونٹ ${uNum} لوڈ ہو رہا ہے...</div>
+        </article>
+      `;
+      ensureTranslationsUnitLoaded(uNum)
+        .then(() => {
+          if (parseInt(activeAyahUnit, 10) === uNum) {
+            renderAyahs(scrollToPage);
+          }
+        })
+        .catch(() => {
+          if (parseInt(activeAyahUnit, 10) === uNum) {
+            ayahsList.innerHTML = `
+              <article class="doc-sheet trans-sheet doc-rtl" dir="rtl" lang="ur">
+                <div class="trans-loading-state">یونٹ لوڈ نہیں ہو سکا۔</div>
+              </article>
+            `;
+          }
+        });
+      return;
+    }
+
+    const unitItems = translationsByUnit[uNum] || [];
+    populateAyahPageSelect(unitItems);
 
     if (unitItems.length === 0) {
       if (ayahDialRow) ayahDialRow.style.display = 'none';
@@ -1593,8 +1610,8 @@
         <article class="doc-sheet trans-sheet doc-rtl" dir="rtl" lang="ur">
           <div class="empty-state">
             <span class="under-construction-badge">زیرِ تدوین</span>
-            <div class="empty-state-text">یونٹ ${activeAyahUnit} کے تراجم تدوین کے مراحل میں ہیں</div>
-            <div class="empty-state-hint">اس یونٹ کے تراجم اسباق اور مشقوں کے ساتھ مرحلہ وار شامل کیے جا رہے ہیں۔ فی الوقت یونٹ 1 (15 اسباق، 184 تراجم) اور یونٹ 5 (اسباق 01 تا 03، 175 تراجم) فعال ہیں۔</div>
+            <div class="empty-state-text">یونٹ ${activeAyahUnit} کے تراجم ابھی شامل نہیں</div>
+            <div class="empty-state-hint">اس یونٹ کے تراجم فی الحال دستیاب نہیں۔</div>
           </div>
         </article>
       `;
@@ -1610,15 +1627,33 @@
     renderAyahDial(allLessons, populatedSet);
 
     const items = unitItems.filter(t => t.lesson.toString() === activeAyahLesson);
+    const sheetFootHtml = `
+      <footer class="trans-sheet-foot">
+        اگر اس سبق سے کچھ رہ گیا ہو تو <button type="button" class="trans-foot-link" data-open-feedback>بتائیں</button>۔
+      </footer>
+    `;
 
     if (items.length === 0) {
       ayahsList.innerHTML = `
         <article class="doc-sheet trans-sheet doc-rtl" dir="rtl" lang="ur">
-          <div class="trans-lesson-empty">اس سبق میں قرآنی آیات کے تراجم کی کوئی مشق شامل نہیں۔</div>
+          <header class="trans-sheet-head">
+            <span>یونٹ ${activeAyahUnit} · سبق ${activeAyahLesson}</span>
+            <div class="sol-folio-quiz" id="ayahFolioQuiz" style="display: none;"></div>
+            <span>0 تراجم</span>
+          </header>
+          <div class="trans-lesson-empty">اس سبق سے یہاں کچھ شامل نہیں۔</div>
+          ${sheetFootHtml}
         </article>
       `;
     } else {
+      let lastPage = null;
       const rowsHtml = items.map(item => {
+        let dividerHtml = '';
+        if (item.bookPage && item.bookPage !== lastPage) {
+          dividerHtml = `<div class="trans-page-divider" data-divider-page="${item.bookPage}"><span class="trans-page-divider-label">صفحہ ${item.bookPage}</span></div>`;
+          lastPage = item.bookPage;
+        }
+
         const hasChunks = item.chunks && item.chunks.length > 0;
         let chunksHtml = '';
         if (hasChunks) {
@@ -1639,11 +1674,24 @@
           </div>
         `;
 
+        let pageTagHtml = '';
+        if (item.bookPage && item.bookNum) {
+          pageTagHtml = `<span class="trans-item-page">صفحہ ${item.bookPage} · نمبر ${item.bookNum}</span>`;
+        } else if (item.bookPage) {
+          pageTagHtml = `<span class="trans-item-page">صفحہ ${item.bookPage}</span>`;
+        } else if (item.bookNum) {
+          pageTagHtml = `<span class="trans-item-page">نمبر ${item.bookNum}</span>`;
+        }
+
         return `
-          <div class="trans-item" id="${item.id}">
+          ${dividerHtml}
+          <div class="trans-item" id="${item.id}" data-page="${item.bookPage || ''}">
             ${arabicHeroHtml}
             ${chunksHtml}
-            <div class="ayah-urdu-text" dir="rtl">${formatTranslationWithBraces(item.urdu)}</div>
+            <div class="trans-urdu-row" dir="rtl">
+              <div class="ayah-urdu-text" dir="rtl">${formatTranslationWithBraces(item.urdu)}</div>
+              ${pageTagHtml}
+            </div>
           </div>
         `;
       }).join('');
@@ -1652,13 +1700,27 @@
         <article class="doc-sheet trans-sheet doc-rtl" dir="rtl" lang="ur">
           <header class="trans-sheet-head">
             <span>یونٹ ${activeAyahUnit} · سبق ${activeAyahLesson}</span>
+            <div class="sol-folio-quiz" id="ayahFolioQuiz" style="display: none;"></div>
             <span>${items.length} تراجم</span>
           </header>
           <div class="trans-items-flow">
             ${rowsHtml}
           </div>
+          ${sheetFootHtml}
         </article>
       `;
+    }
+
+    updateAyahQuizBanner();
+
+    if (scrollToPage) {
+      const targetEl = ayahsList.querySelector(`.trans-page-divider[data-divider-page="${scrollToPage}"]`)
+        || ayahsList.querySelector(`.trans-item[data-page="${scrollToPage}"]`);
+      if (targetEl) {
+        requestAnimationFrame(() => {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
     }
 
     if (ayahStepper) {
@@ -2016,7 +2078,7 @@
   const solSearchInput = document.getElementById('solSearchInput');
   const solClearSearchBtn = document.getElementById('solClearSearchBtn');
   const solQuizToggleBtn = document.getElementById('solQuizToggleBtn');
-  const solQuizBanner = document.getElementById('solQuizBanner');
+  const solQuizToggleLabel = document.getElementById('solQuizToggleLabel');
   const solutionsContent = document.getElementById('solutionsContent');
   const solPrevPageBtn = document.getElementById('solPrevPageBtn');
   const solStepperInfo = document.getElementById('solStepperInfo');
@@ -2383,7 +2445,7 @@
 
     // 2. Textbook pre-solved meanings: «...» -> .sol-book-given (distinct warm-bronze ink without guillemets)
     html = html.replace(/«([^»]+)»/g, (m, inner) => {
-      return stash(`<span class="sol-book-given">${wrapArabicRuns(inner)}</span>`);
+      return stash(`<span class="sol-book-given sol-quiz-item">${wrapArabicRuns(inner)}</span>`);
     });
 
     // 3. Inline Quranic brackets: ﴿...﴾ -> .sol-ayah-inline
@@ -2452,6 +2514,18 @@
         out.push('</div>');
         inExerciseCard = false;
       }
+    };
+
+    const isBookOnlyLine = (raw) => {
+      if (inExerciseCard || !raw || /﴿|سوال\s*[۰-۹0-9]|^\(?[۰-۹0-9]+\)?[\s.)]/.test(raw)) return false;
+      return /(?:نیچے\s+(?:رنگین\s+)?لائن\s+لگا|رنگین\s+مارکر|دائرہ\s+لگا\s+لیں|نمایاں\s*\(Highlight\)|باکس\s+میں\s+رکھا\s+گیا\s+ہے|نئے\s+الفاظ\s+کو\s+کسی\s+بھی\s+طریقے\s+سے\s+نمایاں|عکسبندی\s+یا\s+انٹرنیٹ|ورک\s+شیٹس\s+اور\s+ویڈیوز)/.test(raw);
+    };
+
+    const isExplanatoryNoteLine = (raw) => {
+      if (!raw || !/\{\{/.test(raw)) return false;
+      const before = raw.split('{{')[0].replace(/^\s*(?:\*\*|[-*•]\s*)/g, '').trim();
+      if (before.length === 0) return true;
+      return before.length > 25 && !/[\u064B-\u065F\u0670]/.test(before.slice(0, 12));
     };
 
     const cleanFormulaUrdu = (s) => String(s || '')
@@ -2558,6 +2632,7 @@
       if (trimmed.startsWith('>')) {
         closeExerciseCard();
         const bqLines = [];
+        const bqRawLines = [];
         while (i < lines.length && lines[i].trim().startsWith('>')) {
           let bl = lines[i].trim().replace(/^>\s?/, '').trim();
           if (!bl || /^\[!(?:NOTE|IMPORTANT|TIP|WARNING)\]\s*$/i.test(bl) || /^\*\*!\*\*\s*$/.test(bl)) {
@@ -2565,11 +2640,18 @@
             continue;
           }
           bl = bl.replace(/^\[!(?:NOTE|IMPORTANT|TIP|WARNING)\]\s*/i, '');
-          if (bl) bqLines.push(formatSolInline(bl));
+          if (bl) {
+            bqRawLines.push(bl);
+            bqLines.push(formatSolInline(bl));
+          }
           i++;
         }
         if (bqLines.length > 0) {
-          out.push(`<aside class="sol-callout">${bqLines.join('<br>')}</aside>`);
+          if (isBookOnlyLine(bqRawLines.join(' '))) {
+            out.push(`<aside class="sol-callout sol-book-only"><span class="sol-book-only-label">کتاب میں:</span>${bqLines.join('<br>')}</aside>`);
+          } else {
+            out.push(`<aside class="sol-callout">${bqLines.join('<br>')}</aside>`);
+          }
         }
         continue;
       }
@@ -2685,6 +2767,66 @@
           }
         });
 
+        const isAnswerCol = headers.map((_, colIdx) => {
+          const nonEmpty = bodyRows.map(r => (r[colIdx] || '').trim()).filter(Boolean);
+          if (nonEmpty.length === 0) return false;
+          const braceCount = nonEmpty.filter(v => /^\{\{[\s\S]+\}\}$/.test(v)).length;
+          if (braceCount === 0) return false;
+          const ansCount = nonEmpty.filter(v => /^(?:\{\{[\s\S]+\}\}|«[^»]+»)$/.test(v)).length;
+          return (ansCount / nonEmpty.length) >= 0.6;
+        });
+
+        let foldLeadCol = -1;
+        let foldPairs = null;
+        if (arrowCols.size === 0 && bodyRows.length > 0) {
+          if (headers.length >= 4 && headers.length % 2 === 0) {
+            const allOddAns = headers.every((_, idx) => (idx % 2 === 1) ? isAnswerCol[idx] : !isAnswerCol[idx]);
+            if (allOddAns) {
+              foldPairs = [];
+              for (let c = 0; c < headers.length; c += 2) foldPairs.push([c, c + 1]);
+            }
+          } else if (headers.length >= 5 && headers.length % 2 === 1 && !isAnswerCol[0]) {
+            const allEvenAns = headers.every((_, idx) => idx === 0 ? true : ((idx % 2 === 0) ? isAnswerCol[idx] : !isAnswerCol[idx]));
+            if (allEvenAns) {
+              foldLeadCol = 0;
+              foldPairs = [];
+              for (let c = 1; c < headers.length; c += 2) foldPairs.push([c, c + 1]);
+            }
+          }
+        }
+
+        if (foldPairs) {
+          const foldedRowsHtml = bodyRows.map(row => {
+            const cells = [];
+            if (foldLeadCol === 0) {
+              cells.push(`<td class="sol-row-num-col">${formatSolInline(row[0] || '')}</td>`);
+            }
+            foldPairs.forEach(([pCol, aCol]) => {
+              const prompt = (row[pCol] || '').trim();
+              const ans = (row[aCol] || '').trim();
+              if (!prompt && !ans) {
+                cells.push('<td></td>');
+                return;
+              }
+              const isAr = (arHeaderCols.has(pCol) && prompt.indexOf('{{') === -1 && prompt.indexOf('«') === -1) || isArabicDominantCell(prompt);
+              cells.push(`<td><div class="sol-cell-stack"><span${isAr ? ' class="sol-ar-cell"' : ''}>${formatSolInline(prompt)}</span>${ans ? `<span>${formatSolInline(ans)}</span>` : ''}</div></td>`);
+            });
+            return `<tr>${cells.join('')}</tr>`;
+          }).join('');
+          out.push(`<div class="sol-table-wrap"><table class="sol-table sol-md-table sol-folded-grid"><tbody>${foldedRowsHtml}</tbody></table></div>`);
+          continue;
+        }
+
+        if (headers.length === 2 && !isAnswerCol[0] && isAnswerCol[1] && bodyRows.some(r => (r[0] || '').includes('﴿'))) {
+          const stackedRowsHtml = bodyRows.map(row => {
+            const prompt = (row[0] || '').trim();
+            const ans = (row[1] || '').trim();
+            return `<tr><td><div class="sol-cell-stack sol-ayah-stack"><span class="sol-ar-cell">${formatSolInline(prompt)}</span>${ans ? `<span>${formatSolInline(ans)}</span>` : ''}</div></td></tr>`;
+          }).join('');
+          out.push(`<div class="sol-table-wrap"><table class="sol-table sol-md-table sol-stacked-ayah-table"><tbody>${stackedRowsHtml}</tbody></table></div>`);
+          continue;
+        }
+
         const hasHeaderText = headers.some(h => h.length > 0);
         const theadHtml = hasHeaderText
           ? `<thead><tr>${headers.map((h, colIdx) => `<th${arrowCols.has(colIdx) ? ' class="sol-arrow-col"' : ''}>${formatSolInline(h)}</th>`).join('')}</tr></thead>`
@@ -2715,7 +2857,14 @@
       if (/^(?:\*|-|•)\s+/.test(trimmed)) {
         const items = [];
         while (i < lines.length && /^(?:\*|-|•)\s+/.test(lines[i].trim())) {
-          items.push(`<li>${formatSolInline(lines[i].trim().replace(/^(?:\*|-|•)\s+/, ''))}</li>`);
+          const rawItem = lines[i].trim().replace(/^(?:\*|-|•)\s+/, '');
+          if (!inExerciseCard && isBookOnlyLine(rawItem)) {
+            items.push(`<li class="sol-book-only"><span class="sol-book-only-label">کتاب میں:</span>${formatSolInline(rawItem)}</li>`);
+          } else if (isExplanatoryNoteLine(rawItem)) {
+            items.push(`<li class="sol-quiz-exempt">${formatSolInline(rawItem)}</li>`);
+          } else {
+            items.push(`<li>${formatSolInline(rawItem)}</li>`);
+          }
           i++;
         }
         out.push(`<ul class="sol-md-list">${items.join('')}</ul>`);
@@ -2724,6 +2873,7 @@
 
       // Paragraph (collect consecutive non-special lines)
       const pLines = [];
+      const pRawLines = [];
       while (i < lines.length) {
         const cur = lines[i].trim();
         if (!cur || /^---+$/.test(cur) || cur.startsWith('```') || cur.startsWith('>') ||
@@ -2732,11 +2882,19 @@
             /^(?:\*|-|•)\s+/.test(cur) || (cur.startsWith('|') && i + 1 < lines.length && /^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/.test(lines[i + 1]))) {
           break;
         }
+        pRawLines.push(cur);
         pLines.push(formatSolInline(cur));
         i++;
       }
       if (pLines.length > 0) {
-        out.push(`<p class="sol-md-p">${pLines.join('<br>')}</p>`);
+        const pRawText = pRawLines.join(' ');
+        if (!inExerciseCard && isBookOnlyLine(pRawText)) {
+          out.push(`<p class="sol-md-p sol-book-only"><span class="sol-book-only-label">کتاب میں:</span>${pLines.join('<br>')}</p>`);
+        } else if (isExplanatoryNoteLine(pRawText)) {
+          out.push(`<p class="sol-md-p sol-quiz-exempt">${pLines.join('<br>')}</p>`);
+        } else {
+          out.push(`<p class="sol-md-p">${pLines.join('<br>')}</p>`);
+        }
       }
     }
 
@@ -2796,7 +2954,7 @@
       solutionsContent.innerHTML = `
         <div class="sol-page-header">
           <div class="empty-state-text">یونٹ ${activeSolUnit} میں کوئی نتیجہ نہیں ملا</div>
-          <div class="empty-state-hint">مکمل یونٹ کے صفحات مرحلہ وار شامل کیے جا رہے ہیں۔</div>
+          <div class="empty-state-hint">کسی دوسرے عربی یا اردو لفظ سے دوبارہ تلاش کریں۔</div>
         </div>
       `;
       return;
@@ -2841,13 +2999,39 @@
       solStepperInfo.textContent = `صفحہ ${curMeta.bookPage}`;
     }
 
+    if (!loadedSolUnits.has(activeSolUnit)) {
+      const reqUnit = activeSolUnit;
+      solutionsContent.innerHTML = `
+        <article class="sol-book-page">
+          <div class="trans-loading-state">یونٹ ${reqUnit} لوڈ ہو رہا ہے...</div>
+        </article>
+      `;
+      updateSolQuizBanner();
+      ensureSolutionsUnitLoaded(reqUnit)
+        .then(() => {
+          if (activeSolUnit === reqUnit) renderSolutions();
+        })
+        .catch(() => {
+          if (activeSolUnit === reqUnit) {
+            solutionsContent.innerHTML = `
+              <article class="sol-book-page">
+                <div class="trans-loading-state">یونٹ لوڈ نہیں ہو سکا۔</div>
+              </article>
+            `;
+          }
+        });
+      return;
+    }
+
     if (solSearchQuery.trim().length > 0) {
       renderSolSearchResults();
+      updateSolQuizBanner();
       return;
     }
 
     if (!curMeta) {
       solutionsContent.innerHTML = '';
+      updateSolQuizBanner();
       return;
     }
 
@@ -2855,6 +3039,7 @@
     const folioHtml = `
       <div class="sol-folio-bar">
         <span>یونٹ ${curMeta.unit} · سبق ${curMeta.lesson}</span>
+        <div class="sol-folio-quiz" id="solFolioQuiz" style="display: none;"></div>
         <span>صفحہ ${curMeta.bookPage}</span>
       </div>
     `;
@@ -2864,22 +3049,45 @@
         <article class="sol-book-page">
           ${folioHtml}
           <div class="empty-state">
-            <span class="under-construction-badge">مرحلہ وار تیاری</span>
+            <span class="under-construction-badge">دستیاب نہیں</span>
             <div class="empty-state-text">یونٹ ${curMeta.unit} · سبق ${curMeta.lesson} · صفحہ ${curMeta.bookPage}</div>
-            <div class="empty-state-hint">اس صفحے کا مکمل اردو حل اگلے مرحلے میں 1:1 شامل کیا جائے گا۔</div>
+            <div class="empty-state-hint">اس صفحے کا اندراج فی الحال موجود نہیں۔</div>
           </div>
         </article>
       `;
+      updateSolQuizBanner();
       return;
     }
 
     if (pageData.markdown) {
       solutionsContent.innerHTML = `<article class="sol-book-page">${folioHtml}${renderSolutionMarkdown(pageData.markdown)}</article>`;
+      updateSolQuizBanner();
       return;
     }
 
     const blocksHtml = pageData.blocks.map(renderSolutionBlock).join('');
     solutionsContent.innerHTML = `<article class="sol-book-page">${folioHtml}${blocksHtml}</article>`;
+    updateSolQuizBanner();
+  }
+
+  function updateSolQuizBanner() {
+    const folioQuiz = solutionsContent ? solutionsContent.querySelector('#solFolioQuiz') : null;
+    if (!folioQuiz) return;
+    if (!solQuizMode || solSearchQuery.trim().length > 0) {
+      folioQuiz.style.display = 'none';
+      folioQuiz.innerHTML = '';
+      return;
+    }
+    const quizSelector = '.sol-book-page .sol-urdu-answer, .sol-book-page .sol-book-given.sol-quiz-item';
+    const allQuizItems = Array.from(solutionsContent.querySelectorAll(quizSelector)).filter(el => !el.closest('.sol-quiz-exempt'));
+    const total = allQuizItems.length;
+    const revealed = allQuizItems.filter(el => el.classList.contains('revealed')).length;
+    folioQuiz.style.display = 'inline-flex';
+    if (total === 0) {
+      folioQuiz.innerHTML = '<span class="sol-quiz-hint">اس صفحے پر کوئی جواب نہیں</span>';
+    } else {
+      folioQuiz.innerHTML = `<span class="sol-quiz-hint">جوابات پوشیدہ ہیں</span><span class="sol-quiz-dot" aria-hidden="true">·</span><span class="sol-quiz-count">${revealed} / ${total}</span>${revealed > 0 ? '<button type="button" class="sol-quiz-reset-btn">سب چھپائیں</button>' : ''}`;
+    }
   }
 
   function initSolutions() {
@@ -2940,24 +3148,37 @@
     }
 
     if (solQuizToggleBtn) {
+      const eyeSvg = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+      const eyeOffSvg = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
       solQuizToggleBtn.addEventListener('click', () => {
         solQuizMode = !solQuizMode;
         if (viewSolutions) viewSolutions.classList.toggle('sol-quiz-active', solQuizMode);
-        if (solQuizBanner) solQuizBanner.style.display = solQuizMode ? 'block' : 'none';
         solQuizToggleBtn.classList.toggle('active', solQuizMode);
         solQuizToggleBtn.setAttribute('aria-pressed', solQuizMode ? 'true' : 'false');
-        solQuizToggleBtn.textContent = solQuizMode ? 'جوابات دکھائیں' : 'خود آزمائشی';
-        if (!solQuizMode && solutionsContent) {
-          solutionsContent.querySelectorAll('.sol-urdu-answer.revealed').forEach(el => el.classList.remove('revealed'));
+        if (solQuizToggleLabel) {
+          solQuizToggleLabel.textContent = solQuizMode ? 'جوابات دکھائیں' : 'جوابات چھپائیں';
         }
+        const iconEl = solQuizToggleBtn.querySelector('.sol-quiz-icon');
+        if (iconEl) iconEl.innerHTML = solQuizMode ? eyeSvg : eyeOffSvg;
+        if (!solQuizMode && solutionsContent) {
+          solutionsContent.querySelectorAll('.sol-urdu-answer.revealed, .sol-book-given.sol-quiz-item.revealed').forEach(el => el.classList.remove('revealed'));
+        }
+        updateSolQuizBanner();
       });
     }
 
     if (solutionsContent) {
       solutionsContent.addEventListener('click', (e) => {
-        const ans = e.target.closest('.sol-urdu-answer');
-        if (ans && solQuizMode) {
+        const resetBtn = e.target.closest('.sol-quiz-reset-btn');
+        if (resetBtn && solQuizMode) {
+          solutionsContent.querySelectorAll('.sol-book-page .sol-urdu-answer.revealed, .sol-book-page .sol-book-given.sol-quiz-item.revealed').forEach(el => el.classList.remove('revealed'));
+          updateSolQuizBanner();
+          return;
+        }
+        const ans = e.target.closest('.sol-urdu-answer, .sol-book-given.sol-quiz-item');
+        if (ans && solQuizMode && !e.target.closest('.sol-search-card') && !ans.closest('.sol-quiz-exempt')) {
           ans.classList.toggle('revealed');
+          updateSolQuizBanner();
           return;
         }
         const jumpCard = e.target.closest('.sol-search-card');
@@ -2986,8 +3207,9 @@
 
     document.addEventListener('keydown', (e) => {
       if (activeTab !== 'solutions') return;
+      if (feedbackModal && feedbackModal.classList.contains('is-open')) return;
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-      if (tag === 'input' || tag === 'textarea') return;
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         stepSolPage(1);
@@ -3016,7 +3238,7 @@
       const saved = localStorage.getItem(DEFAULT_TAB_KEY);
       if (saved && TAB_ORDER.includes(saved)) return saved;
     } catch (e) {}
-    return 'solutions';
+    return 'words';
   }
 
   function initDefaultTabPrefs() {

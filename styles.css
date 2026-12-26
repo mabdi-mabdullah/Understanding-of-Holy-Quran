@@ -24,8 +24,8 @@
   --font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'tnum';
 
   /* Typography Systems */
-  --font-ur-display: 'Gulzar', 'Noto Nastaliq Urdu', serif;
-  --font-ur-reading: 'Noto Nastaliq Urdu', 'Gulzar', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
+  --font-ur-display: 'Gulzar', serif;
+  --font-ur-reading: 'Gulzar', serif;
   
   /* Micro-Typography Badges & Distinct Card Rails — Historical Manuscript Pigments */
   --rail-noun: #334155;
@@ -111,7 +111,7 @@ input, textarea, select {
 
 .font-ur,
 .font-urdu {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif !important;
+  font-family: 'Gulzar', serif !important;
   direction: rtl;
 }
 
@@ -360,7 +360,7 @@ input, textarea, select {
   width: 100%;
   height: 46px;
   padding: 0 2.85rem;
-  font-family: 'Inter', 'Amiri', 'Gulzar', 'Noto Nastaliq Urdu', system-ui, sans-serif;
+  font-family: 'Inter', 'Amiri', 'Gulzar', system-ui, sans-serif;
   font-size: 0.95rem;
   line-height: normal;
   border: 1.5px solid var(--border-color);
@@ -369,13 +369,12 @@ input, textarea, select {
   color: var(--text-primary);
   outline: none;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
-  box-shadow: var(--shadow-sm);
 }
 
 .search-input::placeholder {
   color: var(--text-muted);
   font-size: 0.88rem;
-  font-family: 'Inter', 'Amiri', 'Gulzar', 'Noto Nastaliq Urdu', system-ui, sans-serif;
+  font-family: 'Inter', 'Amiri', 'Gulzar', system-ui, sans-serif;
 }
 
 .search-input:focus {
@@ -482,7 +481,6 @@ input, textarea, select {
   color: #ffffff;
   border-color: var(--accent);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 118, 110, 0.25);
 }
 
 /* Status & Counter Bar */
@@ -534,44 +532,23 @@ input, textarea, select {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 1.25rem 1.45rem;
-  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.04), 0 1px 2px rgba(28, 25, 23, 0.02);
+  padding: 1.2rem 1.4rem;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.85rem;
+  gap: 0.8rem;
   position: relative;
   direction: rtl;
-  transition: border-color 0.2s var(--ease-spring), box-shadow 0.2s var(--ease-spring), transform 0.2s var(--ease-spring);
+  transition: border-color 0.15s ease-out;
 }
-
-/* Integrated Native Accent Spine — Direct Right Border (3.5px Manuscript Rail) */
-.dict-card.is-noun { border-right: 3.5px solid var(--rail-noun); }
-.dict-card.is-part { border-right: 3.5px solid var(--rail-part); }
-.dict-card.is-prop { border-right: 3.5px solid var(--rail-prop); }
-.dict-card.is-verb { border-right: 3.5px solid var(--rail-verb); }
-.dict-card.is-adj  { border-right: 3.5px solid var(--rail-adj); }
-.dict-card.is-pron { border-right: 3.5px solid var(--rail-pron); }
-.dict-card.is-adv  { border-right: 3.5px solid var(--rail-adv); }
 
 .dict-card:hover {
-  border-color: #d6d2c7;
-  box-shadow: 0 4px 12px -2px rgba(28, 25, 23, 0.06), 0 2px 4px -1px rgba(28, 25, 23, 0.03);
-  transform: translateY(-1px);
+  border-color: var(--text-muted);
 }
 
-/* Preserve native spine color on hover without 4-sided glowing box */
-.dict-card.is-noun:hover { border-right-color: var(--rail-noun); }
-.dict-card.is-part:hover { border-right-color: var(--rail-part); }
-.dict-card.is-prop:hover { border-right-color: var(--rail-prop); }
-.dict-card.is-verb:hover { border-right-color: var(--rail-verb); }
-.dict-card.is-adj:hover  { border-right-color: var(--rail-adj); }
-.dict-card.is-pron:hover { border-right-color: var(--rail-pron); }
-.dict-card.is-adv:hover  { border-right-color: var(--rail-adv); }
-
 .dict-card:active {
-  transform: scale(0.988);
-  box-shadow: var(--shadow-sm);
+  transform: scale(0.994);
   transition-duration: 0.08s;
 }
 
@@ -601,10 +578,10 @@ input, textarea, select {
 
 .card-arabic {
   font-family: 'Amiri', 'Traditional Arabic', serif !important;
-  font-size: 2.25rem;
-  font-weight: 700;
-  color: var(--accent);
-  line-height: 1.25;
+  font-size: 2.15rem;
+  font-weight: 400;
+  color: var(--text-primary);
+  line-height: 1.3;
   text-align: right;
   direction: rtl;
   user-select: none;
@@ -630,12 +607,14 @@ input, textarea, select {
 .card-badge {
   font-family: 'Inter', sans-serif;
   font-size: 0.72rem;
-  font-weight: 600;
-  padding: 0.18rem 0.65rem;
+  font-weight: 500;
+  padding: 0.16rem 0.6rem;
   border-radius: 9999px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   white-space: nowrap;
-  border: 1px solid transparent;
+  background: var(--bg-card-inner);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
 }
 
 .badge-noun {
@@ -701,8 +680,9 @@ input, textarea, select {
 }
 
 .card-meanings-row .meaning-urdu {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', serif !important;
-  font-size: 1.2rem;
+  font-family: 'Gulzar', serif !important;
+  font-weight: 400;
+  font-size: 1.15rem;
   line-height: 1.85;
   color: var(--text-primary);
   text-align: right;
@@ -773,7 +753,7 @@ input, textarea, select {
 .main-tab-btn {
   flex: 1;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   color: var(--text-secondary);
   font-family: 'Inter', sans-serif;
   font-size: 0.88rem;
@@ -784,8 +764,8 @@ input, textarea, select {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  border-radius: calc(var(--radius-md) - 3px);
-  transition: background-color 0.18s var(--ease-spring), color 0.18s var(--ease-spring), box-shadow 0.18s var(--ease-spring), transform 0.12s var(--ease-snappy);
+  border-radius: calc(var(--radius-md) - 4px);
+  transition: background-color 0.18s var(--ease-spring), color 0.18s var(--ease-spring), border-color 0.18s var(--ease-spring), transform 0.12s var(--ease-snappy);
   position: relative;
   user-select: none;
 }
@@ -801,8 +781,9 @@ input, textarea, select {
 .main-tab-btn.active {
   color: var(--accent);
   background: var(--bg-surface);
+  border-color: var(--border-color);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  box-shadow: none;
 }
 
 .tab-badge {
@@ -869,7 +850,8 @@ input, textarea, select {
 .rule-unit-pill.active {
   background: var(--bg-surface);
   color: var(--accent);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+  box-shadow: none;
   font-weight: 700;
 }
 
@@ -1149,7 +1131,7 @@ input, textarea, select {
 
 .custom-select-wrapper[dir="rtl"] .custom-trigger-badge,
 .doc-rtl .custom-trigger-badge {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', serif !important;
+  font-family: 'Gulzar', serif !important;
   font-weight: 400 !important;
   font-size: 0.88rem;
 }
@@ -1167,7 +1149,7 @@ input, textarea, select {
 
 .custom-select-wrapper[dir="rtl"] .custom-opt-badge,
 .doc-rtl .custom-opt-badge {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', serif !important;
+  font-family: 'Gulzar', serif !important;
   font-weight: 400 !important;
   font-size: 0.88rem;
 }
@@ -1281,6 +1263,8 @@ input, textarea, select {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 0.4rem;
   font-family: 'Gulzar', serif;
   font-weight: 400;
   font-size: 0.86rem;
@@ -1304,7 +1288,7 @@ input, textarea, select {
 
 .trans-item:last-child {
   border-bottom: none;
-  padding-bottom: 0.15rem;
+  padding-bottom: 1rem;
 }
 
 .ayah-arabic-hero {
@@ -1335,16 +1319,10 @@ input, textarea, select {
   background: var(--bg-card-inner);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
-  padding: 0.4rem 0.68rem;
+  padding: 0.45rem 0.7rem 0.28rem;
   min-width: 52px;
   text-align: center;
   gap: 0.2rem;
-  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
-}
-
-.ayah-chunk-tile:hover {
-  background: #f3efe6;
-  border-color: var(--border-color);
 }
 
 .chunk-ar {
@@ -1360,7 +1338,7 @@ input, textarea, select {
   font-family: 'Gulzar', serif !important;
   font-weight: 400;
   font-size: 0.94rem;
-  line-height: 1.65;
+  line-height: 1.45;
   color: var(--text-secondary);
   direction: rtl;
 }
@@ -1387,6 +1365,25 @@ input, textarea, select {
   font-family: 'Amiri', serif;
   font-size: 1.4rem;
   color: var(--text-muted);
+}
+
+.trans-urdu-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  direction: rtl;
+}
+
+.trans-item-page {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  opacity: 0.82;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .ayah-urdu-text {
@@ -1421,7 +1418,7 @@ input, textarea, select {
 }
 
 .trans-lesson-empty {
-  padding: 2.75rem 1rem;
+  padding: 1.85rem 1rem 2rem;
   text-align: center;
   font-family: 'Gulzar', serif;
   font-weight: 400;
@@ -1430,9 +1427,170 @@ input, textarea, select {
   color: var(--text-muted);
 }
 
+.trans-lesson-empty p {
+  margin: 0;
+}
+
+.trans-sheet-foot {
+  margin-top: 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+  text-align: center;
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.88rem;
+  line-height: 1.85;
+  color: var(--text-muted);
+}
+
+.trans-foot-link {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: inherit;
+  line-height: 1.5;
+  color: var(--accent);
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid rgba(15, 118, 110, 0.45);
+  border-radius: 2px 2px 0 0;
+  padding: 0 0.08rem 1px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-bottom-color 0.15s ease;
+}
+
+.trans-foot-link:hover {
+  background: var(--accent-light);
+  border-bottom-color: var(--accent);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.trans-page-jump-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.trans-page-select {
+  font-family: 'Gulzar', serif;
+  font-size: 0.9rem;
+  height: 36px;
+  padding: 0 0.7rem;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.trans-page-select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.trans-quiz-active .trans-item .chunk-meaning-ur,
+.trans-quiz-active .trans-item .ayah-urdu-text {
+  filter: blur(5.5px);
+  opacity: 0.34;
+  border-radius: 4px;
+  user-select: none;
+  cursor: pointer;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.trans-quiz-active .trans-item .ayah-chunk-tile {
+  cursor: pointer;
+}
+
+.trans-quiz-active .trans-item .ayah-chunk-tile:hover .chunk-meaning-ur,
+.trans-quiz-active .trans-item .ayah-urdu-text:hover {
+  filter: blur(2.5px);
+  opacity: 0.62;
+}
+
+.trans-quiz-active .trans-item .chunk-meaning-ur.revealed,
+.trans-quiz-active .trans-item .ayah-urdu-text.revealed {
+  filter: none !important;
+  opacity: 1 !important;
+}
+
+.trans-item-jump-highlight {
+  background: rgba(15, 118, 110, 0.06);
+  border-radius: var(--radius-sm);
+  padding-right: 0.6rem;
+  padding-left: 0.6rem;
+  transition: background 0.4s ease;
+}
+
+.trans-loading-state {
+  padding: 2.25rem 1rem;
+  text-align: center;
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.98rem;
+  color: var(--text-muted);
+}
+
+.trans-page-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.05rem 0 0.15rem;
+  scroll-margin-top: 1.5rem;
+}
+
+.trans-page-divider:first-child {
+  margin-top: 0.45rem;
+}
+
+.trans-page-divider::before,
+.trans-page-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.trans-item:has(+ .trans-page-divider) {
+  border-bottom: none;
+  padding-bottom: 0.6rem;
+}
+
+.trans-page-divider-label {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding: 0.12rem 0.7rem 0.05rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card-inner);
+}
+
 @media (max-width: 640px) {
   .trans-sheet {
     padding: 1.15rem 1rem;
+  }
+
+  .trans-urdu-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+  }
+
+  .trans-item-page {
+    align-self: flex-end;
   }
 }
 
@@ -1493,7 +1651,7 @@ input, textarea, select {
 }
 
 .doc-rtl .doc-header-tag {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', serif;
+  font-family: 'Gulzar', serif;
   font-size: 0.95rem;
   letter-spacing: 0;
 }
@@ -1504,7 +1662,7 @@ input, textarea, select {
 }
 
 .doc-rtl .doc-title {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
+  font-family: 'Gulzar', serif;
   font-size: 2rem;
   line-height: 1.8;
 }
@@ -1522,7 +1680,7 @@ input, textarea, select {
 }
 
 .doc-rtl .doc-subtitle {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
+  font-family: 'Gulzar', serif;
   font-size: 1.15rem;
   line-height: 1.8;
 }
@@ -1543,7 +1701,7 @@ input, textarea, select {
 }
 
 .doc-rtl .doc-meta-strip {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', serif;
+  font-family: 'Gulzar', serif;
   font-size: 0.98rem;
   line-height: 1.6;
 }
@@ -1586,7 +1744,7 @@ input, textarea, select {
 }
 
 .doc-sec-title {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
+  font-family: 'Gulzar', serif;
   font-size: 1.45rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -1621,7 +1779,7 @@ input, textarea, select {
 }
 
 .doc-rule-title-text {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
+  font-family: 'Gulzar', serif;
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -1644,7 +1802,7 @@ input, textarea, select {
 }
 
 .doc-rtl .doc-sec-badge {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', serif;
+  font-family: 'Gulzar', serif;
   font-size: 0.95rem;
   line-height: 1.5;
 }
@@ -2201,7 +2359,7 @@ input, textarea, select {
 }
 
 .doc-rtl .rule-back-btn {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', serif !important;
+  font-family: 'Gulzar', serif !important;
   font-size: 0.95rem;
 }
 
@@ -2226,7 +2384,7 @@ input, textarea, select {
 }
 
 .doc-rtl .rule-island-counter-pill {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', serif !important;
+  font-family: 'Gulzar', serif !important;
   font-size: 0.92rem;
 }
 
@@ -2356,7 +2514,7 @@ input, textarea, select {
 }
 
 .doc-rtl .rule-overview-title {
-  font-family: 'Gulzar', 'Noto Nastaliq Urdu', serif;
+  font-family: 'Gulzar', serif;
   font-size: 1.15rem;
 }
 
@@ -2942,18 +3100,26 @@ input, textarea, select {
   height: 36px;
   padding: 2px;
   border-radius: var(--radius-sm);
+  overflow: hidden;
+  align-items: center;
 }
 
 .sol-unit-bar .rule-unit-pill {
   font-family: 'Gulzar', serif;
   font-weight: 400 !important;
   height: 30px;
-  padding: 0 0.85rem 2px 0.85rem;
-  line-height: 1.4;
+  padding: 2px 0.85rem 0 0.85rem;
+  line-height: 1;
   border-radius: 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+}
+
+.sol-unit-bar .rule-unit-pill.active {
+  border-color: var(--border-color);
+  box-shadow: none;
 }
 
 .sol-dial-row {
@@ -2988,7 +3154,7 @@ input, textarea, select {
   font-size: 0.85rem;
   line-height: 1;
   padding-bottom: 0;
-  transform: translateY(1px);
+  transform: translateY(3px);
   color: var(--text-muted);
   flex-shrink: 0;
   display: inline-flex;
@@ -3123,11 +3289,12 @@ input, textarea, select {
 
 .sol-search-toggle svg {
   flex-shrink: 0;
-  transform: translateY(1px);
 }
 
 .sol-search-drawer {
-  padding-top: 0.15rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.55rem;
+  margin-top: 0.05rem;
 }
 
 .sol-search-wrapper {
@@ -3146,16 +3313,22 @@ input, textarea, select {
   font-family: 'Gulzar', serif;
   font-size: 0.9rem;
   height: 36px;
-  line-height: 1.4;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
-  padding: 0 0.85rem 2px 0.85rem;
+  gap: 0.4rem;
+  padding: 0 0.85rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
   background: var(--bg-surface);
   color: var(--text-primary);
   cursor: pointer;
   transition: border-color 0.15s ease-out, color 0.15s ease-out, background 0.15s ease-out;
+}
+
+.sol-action-btn > span {
+  padding-top: 3px;
+  line-height: 1;
 }
 
 .sol-action-btn:hover {
@@ -3196,15 +3369,56 @@ input, textarea, select {
   transition: width 0.2s ease-out;
 }
 
-.sol-quiz-banner {
-  background: var(--accent-light);
-  border: 1px solid rgba(15, 118, 110, 0.25);
+.sol-folio-quiz {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.sol-quiz-hint {
+  padding-top: 2px;
+}
+
+.sol-quiz-dot {
+  color: var(--text-muted);
+}
+
+.sol-quiz-count {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+}
+
+.sol-quiz-reset-btn {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.82rem;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 2px 0.55rem 0 0.55rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.sol-quiz-reset-btn:hover {
+  border-color: var(--accent);
   color: var(--accent);
-  border-radius: var(--radius-sm);
-  padding: 0.55rem 1rem;
-  margin-bottom: 1rem;
-  text-align: center;
-  font-size: 0.92rem;
 }
 
 .solutions-content {
@@ -3463,23 +3677,65 @@ input, textarea, select {
   transition: filter 0.2s ease, opacity 0.2s ease;
 }
 
-.sol-quiz-active .sol-urdu-answer {
-  display: inline-block;
-  filter: blur(6px);
-  opacity: 0.25;
+.sol-quiz-active .sol-book-page .sol-urdu-answer,
+.sol-quiz-active .sol-book-page .sol-book-given.sol-quiz-item {
+  filter: blur(5.5px);
+  opacity: 0.34;
+  border-radius: 4px;
   user-select: none;
   cursor: pointer;
+  transition: filter 0.2s ease, opacity 0.2s ease;
 }
 
-.sol-quiz-active .sol-urdu-answer:hover {
-  filter: blur(3px);
-  opacity: 0.55;
+.sol-quiz-active .sol-book-page .sol-urdu-answer:hover,
+.sol-quiz-active .sol-book-page .sol-book-given.sol-quiz-item:hover {
+  filter: blur(2.5px);
+  opacity: 0.62;
 }
 
-.sol-quiz-active .sol-urdu-answer.revealed {
+.sol-quiz-active .sol-book-page .sol-urdu-answer.revealed,
+.sol-quiz-active .sol-book-page .sol-book-given.sol-quiz-item.revealed {
   filter: none !important;
   opacity: 1 !important;
-  user-select: auto !important;
+}
+
+.sol-quiz-active .sol-book-page .sol-quiz-exempt .sol-urdu-answer,
+.sol-quiz-active .sol-book-page .sol-quiz-exempt .sol-book-given.sol-quiz-item {
+  filter: none !important;
+  opacity: 1 !important;
+  cursor: default;
+}
+
+.sol-book-only {
+  color: #85613b !important;
+  border-right: 2px solid rgba(133, 97, 59, 0.35);
+  padding-right: 0.7rem;
+  background: rgba(133, 97, 59, 0.04);
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+  padding-left: 0.65rem;
+}
+
+.sol-md-list li.sol-book-only {
+  list-style-type: none;
+  margin-right: -1.15rem;
+  margin-top: 0.35rem;
+}
+
+.sol-callout.sol-book-only {
+  border-right-color: rgba(133, 97, 59, 0.45);
+  background: rgba(133, 97, 59, 0.05);
+}
+
+.sol-book-only-label {
+  display: inline-block;
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: #78532d;
+  margin-left: 0.35rem;
+  opacity: 0.85;
 }
 
 /* Search Results & Stepper */
@@ -3509,6 +3765,7 @@ input, textarea, select {
   justify-content: space-between;
   gap: 0.75rem;
   margin-top: 1rem;
+  margin-bottom: 2.25rem;
   padding: 0.9rem 0.25rem;
   background: transparent;
   border: none;
@@ -3524,8 +3781,8 @@ input, textarea, select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  line-height: 1.4;
-  padding: 0 1rem 2px 1rem;
+  line-height: 1;
+  padding: 4px 1rem 0 1rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
   background: var(--bg-card-inner);
@@ -3575,6 +3832,9 @@ input, textarea, select {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  min-height: 28px;
   font-size: 0.84rem;
   color: var(--text-muted);
   padding-bottom: 0.55rem;
@@ -3928,6 +4188,33 @@ input, textarea, select {
   gap: 0.35rem;
 }
 
+.sol-table td.sol-row-num-col {
+  width: 2.2rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.sol-folded-grid .sol-cell-stack .sol-ar-cell {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-size: 1.18rem;
+  line-height: 1.65;
+}
+
+.sol-stacked-ayah-table td {
+  padding: 0.7rem 0.85rem;
+}
+
+.sol-ayah-stack {
+  gap: 0.35rem;
+}
+
+.sol-ayah-stack .sol-ar-cell {
+  font-size: 1.25rem;
+  line-height: 1.85;
+}
+
 .sol-hint {
   font-family: 'Gulzar', serif;
   font-weight: 400;
@@ -4074,6 +4361,7 @@ input, textarea, select {
     font-size: 0.78rem;
     min-width: 0;
     white-space: nowrap;
+    border-radius: calc(var(--radius-md) - 2px);
   }
 
   .rule-unit-bar {
@@ -4092,8 +4380,54 @@ input, textarea, select {
   }
 
   .sol-unit-bar .rule-unit-pill {
-    padding: 0 0.35rem;
+    padding: 2px 0.35rem 0 0.35rem;
     font-size: 0.88rem;
+  }
+
+  .header-notice {
+    font-size: 0.72rem;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+
+  .header-notice-label,
+  .header-feedback-link {
+    white-space: nowrap;
+  }
+
+  .sol-tools-group {
+    width: 100%;
+  }
+
+  .sol-tools-group .sol-action-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .sol-tools-group .trans-page-jump-wrap {
+    flex: 1;
+  }
+
+  .sol-tools-group .trans-page-select {
+    width: 100%;
+  }
+
+  .sol-book-page {
+    padding: 1rem 0.95rem;
+    gap: 0.65rem;
+  }
+
+  .sol-folio-bar {
+    row-gap: 0.4rem;
+  }
+
+  .sol-folio-bar > .sol-folio-quiz,
+  .trans-sheet-head > .sol-folio-quiz {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: space-between;
+    padding-top: 0.38rem;
+    border-top: 1px dashed var(--border-subtle);
   }
 
   .card-meanings-row {
@@ -4581,5 +4915,231 @@ input, textarea, select {
   }
   .source-ticker-seg[aria-hidden="true"] {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   Rules Tab Parity & Single-Plane Sheet (/unslop)
+   ========================================================================== */
+#viewRules,
+#viewRules * {
+  font-style: normal !important;
+}
+
+#viewRules {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+}
+
+.rule-dial-all {
+  font-family: 'Gulzar', serif !important;
+  font-weight: 400 !important;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0.6rem 0 0.6rem;
+  line-height: 1;
+}
+
+.rules-sheet {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  padding: 1.5rem 1.75rem;
+  gap: 1.25rem;
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+}
+
+.rules-sheet .simple-doc-header {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.75rem;
+  margin-bottom: 0;
+}
+
+.rules-sheet .tajweed-count-label {
+  font-family: 'Gulzar', serif;
+  font-weight: 400;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.rules-sheet .doc-section-header {
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.55rem;
+}
+
+.rules-sheet .doc-title,
+.rules-sheet .doc-rule-title-text,
+.rules-sheet .rule-overview-title,
+.rules-sheet .doc-subrule-title,
+.rules-sheet .rule-meta-key,
+.rules-sheet .meta-label,
+.rules-sheet .doc-formula-label,
+.rules-sheet .doc-subrules-label,
+.rules-sheet .doc-examples-label {
+  font-family: 'Gulzar', serif !important;
+  font-weight: 400 !important;
+  color: var(--text-primary);
+}
+
+.rules-sheet .doc-title {
+  font-size: 1.35rem;
+  line-height: 1.7;
+}
+
+.rules-sheet .doc-rule-title-text {
+  font-size: 1.18rem;
+  line-height: 1.7;
+}
+
+.rules-sheet .doc-rule-operator,
+.rules-sheet .rule-overview-op,
+.rules-sheet .doc-formula-code,
+.rules-sheet .rule-overview-formula,
+.rules-sheet .doc-ex-ar,
+.rules-sheet .overview-ex-ar {
+  font-family: 'Amiri', 'Traditional Arabic', serif !important;
+  font-weight: 400 !important;
+  color: var(--text-primary);
+}
+
+.rules-sheet .doc-rule-operator {
+  font-size: 1.75rem;
+  line-height: 1.25;
+  color: var(--accent) !important;
+}
+
+.rules-sheet .rule-overview-op {
+  font-size: 1.45rem;
+  line-height: 1.25;
+  color: var(--accent) !important;
+}
+
+.rules-sheet .doc-formula-banner {
+  border-right: 2px solid rgba(15, 118, 110, 0.45);
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  padding: 0.5rem 0.95rem;
+  gap: 0.65rem;
+  background: var(--bg-card-inner);
+}
+
+.rules-sheet .doc-formula-code {
+  font-size: 1.25rem;
+  line-height: 1.65;
+}
+
+.rules-sheet .rule-overview-formula {
+  border-right: 2px solid rgba(15, 118, 110, 0.45);
+  border-left: none;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  padding: 0.4rem 0.8rem;
+  font-size: 1.16rem;
+  background: var(--bg-card-inner);
+}
+
+.rules-sheet .rule-meta-key,
+.rules-sheet .meta-label,
+.rules-sheet .doc-formula-label {
+  color: var(--text-muted) !important;
+  font-size: 0.96rem;
+}
+
+.rules-sheet .doc-subrules-label,
+.rules-sheet .doc-examples-label {
+  color: var(--accent) !important;
+  font-size: 0.96rem;
+}
+
+.rules-sheet .doc-rule-meta-prose,
+.rules-sheet .doc-explanation-prose,
+.rules-sheet .doc-subrule-item {
+  font-size: 1.06rem;
+  line-height: 1.9;
+}
+
+.rules-sheet .doc-explanation-prose {
+  font-family: 'Gulzar', serif !important;
+  font-weight: 400 !important;
+  color: var(--text-primary) !important;
+}
+
+.rules-sheet .doc-subrule-text,
+.rules-sheet .doc-ex-note,
+.rules-sheet .overview-ex-note,
+.rules-sheet .meta-val,
+.rules-sheet .doc-effect-val {
+  font-family: 'Gulzar', serif !important;
+  font-weight: 400 !important;
+  color: var(--text-secondary);
+}
+
+.rules-sheet .doc-subrules-block {
+  border: 1px solid var(--border-subtle);
+  padding: 0.8rem 1rem;
+}
+
+.rules-sheet .doc-example-row,
+.rules-sheet .overview-ex-row {
+  display: grid;
+  grid-template-columns: minmax(145px, 210px) 1fr;
+  align-items: baseline;
+  gap: 0.35rem 1.15rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.45rem 0;
+}
+
+.rules-sheet .doc-example-row:last-child,
+.rules-sheet .overview-ex-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.rules-sheet .rule-overview-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  padding: 1rem 1.2rem;
+  transition: border-color 0.15s ease-out;
+}
+
+.rules-sheet .rule-overview-card:hover {
+  border-color: var(--accent);
+  transform: none;
+  box-shadow: none;
+}
+
+.rules-sheet .rule-overview-jump-btn {
+  font-family: 'Gulzar', serif !important;
+  font-weight: 400 !important;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+
+.rules-sheet .rule-overview-card:hover .rule-overview-jump-btn {
+  background: var(--accent-light);
+  color: var(--accent);
+  border-color: rgba(15, 118, 110, 0.35);
+}
+
+@media (max-width: 640px) {
+  .rules-sheet {
+    padding: 1.15rem 1rem;
+  }
+  .rules-sheet .doc-title {
+    font-size: 1.2rem;
+  }
+  .rules-sheet .doc-example-row,
+  .rules-sheet .overview-ex-row {
+    grid-template-columns: 1fr;
   }
 }
